@@ -31,13 +31,13 @@ const Category = () => {
     
     return (
         <div className={styles.Category}>
-            <h3>CATEGORY LIST</h3>
+            <h3>Category</h3>
 
             {loading? "Loading": 
             <div className={styles.CategoryList}>
                 {
                 categories.trivia_categories.map((item)=>{
-                    return <CategoryItem id={item.id} name={item.name}/>
+                    return <CategoryItem id={item.id} name={item.name.toUpperCase()}/>
                 })
                 }
 
