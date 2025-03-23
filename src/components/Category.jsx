@@ -31,7 +31,7 @@ const Category = () => {
     
     return (
         <div className={styles.Category}>
-            <h3>Category</h3>
+            <h3 style={{'font-size': '2.5em','margin': '4em'}}>Category</h3>
 
             {loading? "Loading": 
             <div className={styles.CategoryList}>

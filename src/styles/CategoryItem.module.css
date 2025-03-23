@@ -1,9 +1,9 @@
 .CategoryItem{
-    /* border: 1px solid #b6b5b5; */
+    /* border: 1px solid black; */
     background-color: #233A76;
     color: #FFFFFF;
-    width: 150px;
-    min-height: 70px;
+    width: 180px;
+    height: 50px;
 
     display: flex;
     align-items: center;
@@ -13,18 +13,53 @@
     cursor: pointer;
 
     transition: .2s;
+    overflow: visible;
+   
+    position: relative;
 }
 
-.CategoryItem:hover{
-    color: #edf1f5;
-    background-color: #245277;
-
-    transform: scale(1.1);
-}
 
 
 .CategoryName{
     font-weight: bold;
     font-size: 1rem;
+    transition: .3s;
     /* color: rgb(51, 51, 51); */
+}
+
+.upperConfe{
+    width: 70px;
+    height: 12px;
+    border: unset;
+    background-color: #1E2C4F;
+    position: absolute;
+    left: -10px;
+    top: -5px;
+
+    transition: 0.3s;
+}
+
+.lowerConfe{
+    width: 70px;
+    height: 12px;
+    border: unset;
+    background-color: #1E2C4F;
+    position: absolute;
+    right: -10px;
+    bottom: -5px;
+
+    transition: 0.3s;
+
+}
+
+.CategoryItem:hover .upperConfe{
+    left: -30px;
+}
+
+.CategoryItem:hover .lowerConfe{
+    right: -30px;
+}
+
+.CategoryItem:hover .CategoryName{
+    transform: scale(1.1);
 }

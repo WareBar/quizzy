@@ -5,17 +5,21 @@
 
 .CategoryList{
     /* border: 1px solid wheat; */
-    display: flex;
-    width: fit-content;
-    height: 70vh;
-    /* background-color: wheat; */
-    flex-direction: column;
+
+    /* display: flex;
+    width: 90vw;
     flex-wrap: wrap;
+    column-count: 2; */
+    display: grid;
+    width: fit-content;
+    grid-template-columns: auto auto auto;
 
     padding: 10px;
-    gap: 60px;
+    gap: 70px 180px;
 
-    margin: 0 auto;
+
+
+    margin: 140px auto;
 
 }
 
