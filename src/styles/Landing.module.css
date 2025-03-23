@@ -1,0 +1,59 @@
+/* .bigPhoto{
+    height: 10em;
+    width: 10em;
+} */
+
+
+.bannerContainer{
+    /* border: 1px solid blue; */
+    width: 50vw;
+    text-align: end;
+}
+
+.banner{
+    width: 100%;
+}
+
+
+.Landing{
+    display: flex;
+}
+
+
+.navCon{
+    /* border: 1px solid black; */
+    width: 50vw;
+}
+
+
+
+
+.navigation{
+    /* border: 1px solid black; */
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 20px;
+
+}
+
+
+.brand{
+    display: flex;
+    align-items: center;
+    gap: 10px;
+
+    width: fit-content;
+    /* border: 1px solid green; */
+}
+
+.BrandName{
+    font-size: 1.6em;
+}
+
+.phrase{
+    margin: 200px;
+    font-size: 3em;
+    width: 500px;
+    text-align: start;
+}

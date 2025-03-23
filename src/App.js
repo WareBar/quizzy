@@ -1,14 +1,12 @@
 import './App.css';
 import Category from './components/Category';
+import Landing from './components/Landing';
 
 
 function App() {
   return (
     <div className="App">
-      <div className='header'>
-        <h1>QUIZZY</h1>
-        <p>Test your knowledge? Try me (¬‿¬)</p>
-      </div>
+      <Landing/>
 
       <Category/>
 

@@ -43,3 +43,8 @@
     transform: rotate(360deg);
   }
 }
+
+
+*{
+  margin: 0;
+}
