@@ -1,0 +1,27 @@
+API
+
+
+//FOR CATEGORY
+https://opentdb.com/api_category.php
+
+//FOR QUESTION
+
+
+https://opentdb.com/api.php?amount=10&category=27&difficulty=easy&type=multiple
+
+
+AMOUNT:INT = ANY NUMBER OF QUESTION
+
+CATEGORY: ID = THERE ARE 20+ CATEGORY 
+
+DIFFICULTU: STR = THE DIFFULTY OF THE QUESTIONS TO GENERATE
+-easy
+-medium
+-hard
+
+
+TYPE: THE TYPE IF EITHER MULTIPLE CHOICE OR TRUE OR FALSE
+-multiple
+-boolean
+
+

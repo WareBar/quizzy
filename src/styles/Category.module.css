@@ -1,0 +1,21 @@
+.Category{
+    /* font-size: 1em; */
+    font-style: normal;
+}
+
+.CategoryList{
+    /* border: 1px solid wheat; */
+    display: flex;
+    width: fit-content;
+    height: 70vh;
+    /* background-color: wheat; */
+    flex-direction: column;
+    flex-wrap: wrap;
+
+    padding: 10px;
+    gap: 60px;
+
+    margin: 0 auto;
+
+}
+
