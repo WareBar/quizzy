@@ -3,7 +3,7 @@
     background-color: #233A76;
     color: #FFFFFF;
     width: 180px;
-    height: 50px;
+    height: 35px;
 
     display: flex;
     align-items: center;
@@ -24,6 +24,8 @@
     font-weight: bold;
     font-size: 1rem;
     transition: .3s;
+    text-decoration: none;
+    color: #FFFFFF;
     /* color: rgb(51, 51, 51); */
 }
 

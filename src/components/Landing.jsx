@@ -1,26 +1,23 @@
 import styles from '../styles/Landing.module.css'
+import Categories from './Category/Categories';
 
-const Landing = () => {
+const Landing = ({categories, setCategories, loading, isLoading}) => {
     return (
-        <div className={styles.Landing}>
+        <>
+        
+            <div className={styles.Landing}>
 
-            <div className={styles.navCon}>
-                <div className={styles.navigation}>
-                    <div className={styles.brand}>
-                        <img src="/images/quizLogo.png" alt="quizapp" />
-                        <h1 className={styles.BrandName}>Quizzy</h1>
-                    </div>
-                    <h2>About</h2>
+                <div className={styles.navCon}>
+                    <h1 className={styles.phrase}>Test your knowledge? Try me (¬‿¬)</h1>
                 </div>
-                <h1 className={styles.phrase}>Test your knowledge? Try me (¬‿¬)</h1>
+
+                <div className={styles.bannerContainer}>
+                    <img src="/images/quizBig.png" alt="quizBigPhoto" className={styles.banner} />
+                </div>
+
             </div>
-
-            <div className={styles.bannerContainer}>
-                <img src="/images/quizBig.png" alt="quizBigPhoto" className={styles.banner} />
-            </div>
-
-
-        </div>
+            <Categories categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
+        </>
     )
 }
 

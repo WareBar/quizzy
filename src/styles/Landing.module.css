@@ -28,28 +28,7 @@
 
 
 
-.navigation{
-    /* border: 1px solid black; */
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 10px 20px;
 
-}
-
-
-.brand{
-    display: flex;
-    align-items: center;
-    gap: 10px;
-
-    width: fit-content;
-    /* border: 1px solid green; */
-}
-
-.BrandName{
-    font-size: 1.6em;
-}
 
 .phrase{
     margin: 200px;
