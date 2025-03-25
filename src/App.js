@@ -1,15 +1,31 @@
 import './App.css';
-import Category from './components/Category';
 import Landing from './components/Landing';
 import Footer from './components/Footer';
-
+import { Route, Routes } from 'react-router-dom';
+import Navigation from './components/Navigation';
+import CategoryDetail from './components/Category/CategoryDetail'
+import { useState } from 'react';
 
 function App() {
+  const [categories, setCategories] = useState([])
+  const [loading, isLoading] = useState(true)
+
+
   return (
     <div className="App">
-      <Landing/>
+      <Navigation/>
 
-      <Category/>
+      {/* changes the content between landing and categoryDetail */}
+      <Routes>
+        <Route index element={
+          <Landing categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
+        }/>
+
+        <Route path='/Category/:id' element={
+          <CategoryDetail categories={categories} loading={loading}/>
+        }/>
+      </Routes>
+
       <Footer/>
 
     </div>
