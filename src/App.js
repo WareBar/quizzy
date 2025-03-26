@@ -1,7 +1,7 @@
 import './App.css';
 import Landing from './components/Landing';
 import Footer from './components/Footer';
-import { Route, Routes } from 'react-router-dom';
+import { Route, Routes, Link } from 'react-router-dom';
 import Navigation from './components/Navigation';
 import CategoryDetail from './components/Category/CategoryDetail'
 import { useState } from 'react';
@@ -21,11 +21,12 @@ function App() {
           <Landing categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
         }/>
 
-        <Route path='/Category/:id' element={
-          <CategoryDetail categories={categories} loading={loading}/>
-        }/>
-      </Routes>
+        <Route path='/Home/' element={
+          <Landing categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
+        }/> 
+        <Route path='/Category/:id/' element={<CategoryDetail categories={categories} loading={loading}/>}/>
 
+      </Routes>
       <Footer/>
 
     </div>
