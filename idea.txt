@@ -10,6 +10,7 @@ https://opentdb.com/api_category.php
 https://opentdb.com/api.php?amount=10&category=27&difficulty=easy&type=multiple
 
 
+
 AMOUNT:INT = ANY NUMBER OF QUESTION
 
 CATEGORY: ID = THERE ARE 20+ CATEGORY 

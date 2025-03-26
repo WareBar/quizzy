@@ -17,6 +17,7 @@ const Landing = ({categories, setCategories, loading, isLoading}) => {
 
             </div>
             <Categories categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
+
         </>
     )
 }
