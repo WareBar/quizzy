@@ -1,0 +1,86 @@
+/* .CategoryDetail{
+    border: 1px solid black;
+    padding: 70px;
+} */
+
+
+.ExternalBox{
+    background-color: #1E2C4F;
+    height: 200px;
+    width: 200px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 70px;
+
+    transform: rotateZ(50deg);
+}
+
+.InternalBox{
+    background-color: #233A76;
+    height: 90%;
+    width: 90%;
+}
+
+.Name{
+    font-size: 2em;
+    font-weight: bold;
+    color: #2acadf;
+    transform: rotateZ(-50deg);
+
+}
+
+.CategoryNameContainer{
+    display: flex;
+    align-items: center;
+}
+
+.CategoryDescription{
+    font-size: 1.3em;
+}
+
+.InputsContainer{
+    /* border: 1px solid gold; */
+    width: fit-content;
+    /* width: 400px; */
+    /* margin: 0 auto; */
+    margin: 100px auto;
+
+    display: grid;
+    grid-template-columns: auto auto auto;
+    gap: 20px;
+}
+
+.Buttons{
+    background-color: #233A76;
+    color: #FFFFFF;
+    border: unset;
+    width: 14em;
+    height: 3em;
+    font-weight: bold;
+    text-transform: uppercase;
+    transition: .2s;
+
+    text-align: center;
+}
+
+.Buttons:hover{
+    background-color: #1E2C4F;
+}
+
+
+.Start{
+    background-color: #24a06c;
+    color: #FFFFFF;
+    border: unset;
+    width: 14em;
+    height: 3em;
+    font-weight: bold;
+    text-transform: uppercase;
+    transition: .2s;
+}
+
+.Start:hover{
+    background-color: #0de794;
+    
+}
