@@ -1,7 +1,7 @@
 import { useParams } from "react-router-dom";
 import styles from "../../styles/CategoryDetail.module.css"
 import { useState } from "react";
-
+import { Link } from "react-router-dom";
 
 const InputFields = ({standard, setStandard, id}) =>{
 
@@ -46,6 +46,9 @@ const InputFields = ({standard, setStandard, id}) =>{
                 </label>
 
                 <input type="submit" value="START" className={styles.Start} onClick={()=>{console.log(standard)}} />
+                <Link to={{
+                    pathname: `/Questions/${id}`
+                }}>PROCEED</Link>
 
 
             </div>

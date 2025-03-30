@@ -1,10 +1,12 @@
 import './App.css';
 import Landing from './components/Landing';
 import Footer from './components/Footer';
-import { Route, Routes, Link } from 'react-router-dom';
+import { Route, Routes} from 'react-router-dom';
 import Navigation from './components/Navigation';
 import CategoryDetail from './components/Category/CategoryDetail'
+import Questions from './components/Question/Questions'
 import { useState } from 'react';
+
 
 function App() {
   const [categories, setCategories] = useState([])
@@ -25,6 +27,9 @@ function App() {
           <Landing categories={categories} setCategories={setCategories} loading={loading} isLoading={isLoading}/>
         }/> 
         <Route path='/Category/:id/' element={<CategoryDetail categories={categories} loading={loading}/>}/>
+
+        
+        <Route path='/Questions/:id' element={<Questions/>}/>
 
       </Routes>
       <Footer/>
