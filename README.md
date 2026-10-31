@@ -1,0 +1,148 @@
+# Quizzy
+
+**Small questions. Bright minds. Good company.**
+
+Quizzy is a quiz platform where you can pick a topic and play at your own pace, or bring everyone together for a live quiz night. Hosts can build quizzes by hand or generate questions with AI, then review and edit everything before the quiz is created.
+
+> **Status:** MVP in active development. This repository is a monorepo: the backend lives in `server/`, and the frontend will live alongside it as `client/`.
+
+---
+
+## Features
+
+### Play your way
+- **Solo play:** pick a topic from the dashboard and play at your own pace.
+- **Live quizzes:** a host starts a session, shares a short join code or link, and everyone plays together in real time.
+- **A world of topics:** questions are organized by category (science, history, art, music, geography, and more).
+
+### Learn as you play
+- **Explanations:** every choice can carry an explanation, so each answer is a small "aha" moment.
+- **Points and bonuses:** correct answers earn the question's points, with a speed bonus for the top 3 fastest players.
+- **Leaderboards:** each session has its own leaderboard, and the app is built toward a weekly global board.
+
+### Host tools
+- **Manual quiz creation:** write your own questions and choices, and set their order.
+- **AI quiz generation:** describe a topic and the host gets a set of generated questions. The output is **fully editable before the quiz is created**: reword questions, change or remove choices, fix the correct answer, edit explanations, add or delete questions, and only then save. Nothing generated goes live until the host approves it.
+- **Reusable quizzes:** run the same quiz as many times as you like. Every run is its own session with its own participants and results.
+- **Configurable timer:** set the seconds per question for each session.
+
+---
+
+## How it works
+
+Quizzy separates **content** from **play**:
+
+| Concept | What it is |
+|---------|-----------|
+| **Quiz** | The reusable content: title, category, and an ordered list of questions. Source is `MANUAL` or `AI`. |
+| **Quiz session** | One play-through of a quiz: mode (`SOLO` or `LIVE`), join code, status, timer, participants, and results. |
+| **Participant** | A user inside one session. Answers belong to the participant, so replays and repeat sessions never collide. |
+
+A solo play is simply a session with one participant. A live game moves through `LOBBY` → `ACTIVE` → `FINISHED`.
+
+See [`database-schema.md`](./database-schema.md) for the full ER diagram, constraints, and the reasoning behind the design.
+
+---
+
+## Tech stack
+
+| Layer | Technology |
+|-------|-----------|
+| Backend | Fastify API (`server/`, originally the `quiz-api` repository) |
+| Database | PostgreSQL |
+| ORM | Prisma |
+| Frontend | ReactVite |
+| AI generation | LLM-powered question generation, reviewed by the host before saving |
+
+
+---
+
+## Project structure
+
+```
+quizzy/
+├── server/              # Quiz API (Prisma schema, routes, services)
+├── client/             # Web app 
+└── README.md
+```
+
+---
+
+## Getting started
+
+### Prerequisites
+- Fastify
+- PostgreSQL 14 or later
+- pnpm
+
+### Setup
+
+```bash
+# 1. Clone the repository
+git clone https://github.com/WareBar/quizzy.git
+cd quizzy
+
+# 2. Set up the backend
+cd server
+npm install
+
+# 3. Configure environment variables
+cp .env.example .env
+# then edit .env (see below)
+
+# 4. Run database migrations
+pnpm prisma migrate dev
+
+# 5. Start the API
+pnpm  dev
+```
+
+### Environment variables
+
+Exact names depend on your backend setup. A typical `.env` looks like:
+
+```env
+DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/quizzy"
+JWT_SECRET="change-me"
+AI_API_KEY="your-ai-provider-key"
+```
+
+Never commit your `.env` file.
+
+---
+
+## AI quiz generation
+
+1. The host chooses a topic, difficulty, and number of questions.
+2. The backend asks the AI provider to produce questions with choices, a correct answer, and an explanation for each.
+3. The host reviews the generated draft and can edit, replace, reorder, or delete anything.
+4. Only when the host confirms is the quiz saved, with `source = AI`.
+
+Generated content is a draft, not a final result. The host is always the editor of record.
+
+---
+
+## Roadmap
+
+- [ ] Frontend (landing page, dashboard, quiz player, host view)
+- [ ] Authentication and user profiles
+- [ ] Solo play flow
+- [ ] Live sessions with join codes and real-time updates
+- [ ] AI quiz generation with an editable review step
+- [ ] Per-session leaderboards and top-3 speed bonus
+- [ ] Daily streaks and a weekly global leaderboard
+- [ ] Guest players (join with just a code and nickname)
+
+---
+
+## Contributing
+
+This is currently a personal project. Issues and suggestions are welcome.
+
+## License
+
+MIT
+
+---
+
+© 2025 Quizzy

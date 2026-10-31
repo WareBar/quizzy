@@ -1,0 +1,16 @@
+node_modules
+.turbo
+.env
+.env.*
+!.env.example
+dist
+build
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+
+
+# System files
+.DS_Store
