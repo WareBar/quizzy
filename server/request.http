@@ -1,0 +1,49 @@
+### Auth Login
+POST http://127.0.0.1:3000/auth/login HTTP/1.1
+content-type: application/json
+
+{
+    "email": "barryadam615@gmail.com",
+    "password": "password123"
+}
+
+### Auth Register
+
+POST  http://127.0.0.1:3000/auth/register HTTP/1.1
+content-type: application/json
+
+{
+    "email":"barryadam615@gmail.com",
+    "username":"barryDev13",
+    "password":"password123",
+    "firstName":"Barry",
+    "lastName":"Adam"
+}
+
+### Create a category
+POST  http://127.0.0.1:3000/category HTTP/1.1
+content-type: application/json
+
+{
+    "categoryName":"WW2"
+}
+
+### Get all category
+GET  http://127.0.0.1:3000/category HTTP/1.1
+
+
+
+###  Get all question
+GET  http://127.0.0.1:3000/question/ HTTP/1.1
+
+
+
+### Get specific question
+GET  http://127.0.0.1:3000/question/e0bd04a0-8044-427c-bed9-cac6d24c0eb3 HTTP/1.1
+
+
+
+### Generate questions
+POST http://127.0.0.1:3000/question/generate_questions?categoryId=78664253-be5e-40cc-a03b-9d9d3ef25afc&topic=America_Role_In_Japanse_Downfall HTTP/1.1
+
+

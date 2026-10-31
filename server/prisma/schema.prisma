@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum QuizSource {
+  MANUAL
+  AI
+}
+
+enum SessionStatus {
+  LOBBY
+  ACTIVE
+  FINISHED
+}
+
+enum QuizMode {
+  SOLO
+  LIVE
+}
+
+model User {
+  id        String   @id @default(uuid()) @db.Uuid
+  firstName String?  @map("first_name")
+  lastName  String?  @map("last_name")
+  username  String   @unique
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  hostedQuizzes  Quiz[]
+  participations QuizParticipant[]
+
+  @@map("users")
+}
+
+model Category {
+  id        String     @id @default(uuid()) @db.Uuid
+  name      String     @unique
+
+
+  questions Question[]
+  quizzes   Quiz[]
+
+  @@map("categories")
+}
+
+// Content: what the quiz is
+model Quiz {
+  id         String     @id @default(uuid()) @db.Uuid
+  hostId     String     @map("host_id") @db.Uuid
+  categoryId String?    @map("category_id") @db.Uuid
+  title      String
+  source     QuizSource @default(MANUAL)
+  createdAt  DateTime   @default(now()) @map("created_at")
+
+  host      User           @relation(fields: [hostId], references: [id])
+  category  Category?      @relation(fields: [categoryId], references: [id])
+  questions QuizQuestion[]
+  sessions  QuizSession[]
+
+  @@index([hostId])
+  @@index([categoryId])
+  @@map("quizzes")
+}
+
+model QuizQuestion {
+  quizId     String @map("quiz_id") @db.Uuid
+  questionId String @map("question_id") @db.Uuid
+  position   Int
+
+  quiz     Quiz     @relation(fields: [quizId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id])
+
+  @@id([quizId, questionId])
+  @@unique([quizId, position])
+  @@index([questionId])
+  @@map("quiz_questions")
+}
+
+// One play-through of a quiz (solo or live)
+model QuizSession {
+  id                   String        @id @default(uuid()) @db.Uuid
+  quizId               String        @map("quiz_id") @db.Uuid
+  mode                 QuizMode      @default(SOLO)
+  joinCode             String?       @unique @map("join_code") // null for solo
+  status               SessionStatus @default(LOBBY)
+  secondsPerQuestion   Int           @default(20) @map("seconds_per_question")
+
+  // live game state
+  currentQuestionIndex Int?          @map("current_question_index")
+  questionStartedAt    DateTime?     @map("question_started_at")
+
+  createdAt            DateTime      @default(now()) @map("created_at")
+  startedAt            DateTime?     @map("started_at")
+  endedAt              DateTime?     @map("ended_at")
+
+  quiz         Quiz              @relation(fields: [quizId], references: [id])
+  participants QuizParticipant[]
+
+  @@index([quizId])
+  @@map("quiz_sessions")
+}
+
+model QuizParticipant {
+  id        String   @id @default(uuid()) @db.Uuid
+  sessionId String   @map("session_id") @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  nickname  String
+  joinedAt  DateTime @default(now()) @map("joined_at")
+
+  session QuizSession  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  user    User         @relation(fields: [userId], references: [id])
+  answers UserAnswer[]
+
+  @@unique([sessionId, userId])
+  @@index([userId])
+  @@map("quiz_participants")
+}
+
+model Question {
+  id           String   @id @default(uuid()) @db.Uuid
+  categoryId   String   @map("category_id") @db.Uuid
+  questionText String   @map("question_text")
+  points       Int      @default(1)
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  category  Category       @relation(fields: [categoryId], references: [id])
+  choices   Choice[]
+  answers   UserAnswer[]
+  quizLinks QuizQuestion[]
+
+  @@index([categoryId])
+  @@map("questions")
+}
+
+model Choice {
+  id          String  @id @default(uuid()) @db.Uuid
+  questionId  String  @map("question_id") @db.Uuid
+  choiceText  String  @map("choice_text")
+  isCorrect   Boolean @default(false) @map("is_correct")
+  explanation String?
+
+  question Question     @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  answers  UserAnswer[]
+
+  @@index([questionId])
+  @@map("choices")
+}
+
+model UserAnswer {
+  id             String   @id @default(uuid()) @db.Uuid
+  participantId  String   @map("participant_id") @db.Uuid
+  questionId     String   @map("question_id") @db.Uuid
+  choiceId       String   @map("choice_id") @db.Uuid
+
+  isCorrect      Boolean  @map("is_correct")
+
+  // base question points + top-3 bonus; 0 for a wrong answer
+  totalPoints    Int      @default(0) @map("total_points")
+  answeredAt     DateTime @default(now()) @map("answered_at")
+
+  participant QuizParticipant @relation(fields: [participantId], references: [id], onDelete: Cascade)
+  question    Question        @relation(fields: [questionId], references: [id])
+  choice      Choice          @relation(fields: [choiceId], references: [id])
+
+  @@unique([participantId, questionId])
+  @@index([questionId])
+  @@index([choiceId])
+  @@map("user_answers")
+}

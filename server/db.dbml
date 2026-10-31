@@ -1,0 +1,54 @@
+Table user {
+    id uuid
+    first_name string
+    last_name string
+    email string
+    username string
+}
+
+
+Table question {
+    id uuid
+    question_text string
+    points int
+}
+
+
+Table choices {
+
+    id uuid
+    question_id fk
+    choice_text fk
+    is_correct boolean
+
+}
+
+Table user_answer {
+    id uuid
+    user_id fk
+    question_id fk
+    choice_id fk
+    is_correct boolean
+    answered_at timestamp
+}
+
+
+Table user_scores {
+    id uuid
+    user_id fk
+    total_score int
+    questions_answered int
+    correct_answered int 
+    updated_at timestamp
+}
+
+
+Ref: "question"."id" < "choices"."question_id"
+
+Ref: "user"."id" < "user_answer"."id"
+
+Ref: "question"."id" < "user_answer"."question_id"
+
+Ref: "choices"."id" < "user_answer"."choice_id"
+
+Ref: "user"."id" < "user_scores"."user_id"

@@ -1,0 +1,49 @@
+Design the UI/UX for a quiz website where users can answer solo quizzes by picking a category, or play together with others by hosting a quiz and sharing an invite link.
+
+## Visual style
+- Soft, calming palette: pastel sage, lavender, peach and cream on an off-white background (provide hex values for primary, secondary, accent, success, error, and neutrals).
+- Rounded corners, gentle shadows, friendly rounded typeface.
+- Animation: smooth and subtle. Page transitions, hover/press states on cards and buttons, animated charts, a progress bar between questions, a count-up on result numbers, and a gentle confetti or glow on high grades. Respect "reduced motion" settings.
+- Responsive (desktop, tablet, mobile) and accessible (WCAG AA contrast, keyboard navigable). Include loading, empty and error states.
+
+## 1. Landing page
+- Hero: headline, subheadline, primary CTA ("Start Playing") and a secondary CTA ("Host a Quiz"), with an animated mascot (a friendly character that waves or reacts on hover).
+- Leaderboard: top 10 players this week, with avatar, name, and points; the top 3 are highlighted.
+- Features: 4-6 features presented in a playful, comic-style layout (speech bubbles, sticker-like cards, doodle icons) that animate in on scroll.
+- Footer and sign up / log in.
+
+## 2. Dashboard
+Navigation: a floating pill-shaped bar fixed at the top (not a side panel), with tabs Home, Host, History, Profile. The active tab has a sliding highlight, and the user avatar sits on the right.
+
+### Home
+- 4 KPI cards (e.g. quizzes taken, average score, total points, current streak).
+- Activity line chart (quizzes or points over time, with a week/month toggle).
+- Mini leaderboard.
+- Category cards (icon, name, number of questions, "Start Quiz" button).
+
+Quiz flow:
+1. Click "Start Quiz" on a category. A modal or step asks for difficulty (Easy / Medium / Hard).
+2. Questions appear one at a time, with a progress indicator, multiple-choice options, Next/Back, and a Submit button on the last question.
+3. Result page:
+   - Topic title.
+   - Grade (A+, A, B, C, D, F) inside a circular badge whose border and color match the grade.
+   - Stats: total questions, correct, wrong, and points earned.
+   - Review section: each question card shows all choices with the user's answer highlighted (green if correct, red if wrong, with the correct answer marked) and an explanation of the right answer at the bottom of the card.
+   - Actions: Retry, Back to Home.
+
+### Host
+1. Choose a mode: "Create manually" or "Generate with AI".
+2. Manual: pick a category, then add questions with a "+" button (question text, 2-4 options, mark the correct answer, optional explanation). Allow edit, delete and reorder.
+3. AI: ask for topic, difficulty, and number of questions, then show a preview of the generated questions that can be edited before confirming.
+4. Finish: show a success screen with a copyable invite link (and QR code), plus a lobby view listing joined participants.
+
+### History
+- 3 KPIs (e.g. total quizzes, accuracy rate, best category).
+- Chart (donut or bar) showing the most and least frequently answered categories.
+- List of answered quizzes grouped by topic (collapsible groups), with a filter for All / Correct / Incorrect. Each item shows the date, score and grade, and links to the full result review.
+
+### Profile
+- Personal information (avatar, name, username), email, and a Change Password form (current, new, confirm) with inline validation.
+
+## Deliverables
+Provide the user flow map, wireframes and high-fidelity screens for: landing, dashboard Home, category/difficulty selection, quiz question, result, Host (all steps), History, and Profile. Include the component list and animation notes.

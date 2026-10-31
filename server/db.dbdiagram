@@ -1,0 +1,130 @@
+{
+  "version": "2.0.0",
+  "darkMode": true,
+  "gridEnabling": false,
+  "currentViewName": null,
+  "defaultView": {
+    "detailLevel": "All",
+    "tablePositions": [
+      {
+        "name": "user",
+        "schemaName": "public",
+        "x": 378.7782567907541,
+        "y": -336.6538629698487
+      },
+      {
+        "name": "question",
+        "schemaName": "public",
+        "x": 115.06617911814013,
+        "y": 315.06695050175324
+      },
+      {
+        "name": "choices",
+        "schemaName": "public",
+        "x": -209.7280987651913,
+        "y": -283.80838612316734
+      },
+      {
+        "name": "user_answer",
+        "schemaName": "public",
+        "x": 108.62965568064013,
+        "y": 37.805421345318024
+      },
+      {
+        "name": "user_scores",
+        "schemaName": "public",
+        "x": 391.64217178303954,
+        "y": 258.44418986980634
+      }
+    ],
+    "tableGroupCollapseStates": [],
+    "stickyNoteLayouts": [],
+    "referencePaths": [
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "question",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "question_id"
+        ],
+        "secondTableName": "choices",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": [
+          {
+            "x": 8.246146149065439,
+            "y": 363.06695050175324
+          },
+          {
+            "x": 8.246146149065439,
+            "y": -203.80838612316734
+          }
+        ]
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "user",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "id"
+        ],
+        "secondTableName": "user_answer",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "question",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "question_id"
+        ],
+        "secondTableName": "user_answer",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "choices",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "choice_id"
+        ],
+        "secondTableName": "user_answer",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      },
+      {
+        "firstFieldNames": [
+          "id"
+        ],
+        "firstTableName": "user",
+        "firstSchemaName": "public",
+        "firstRelation": "1",
+        "secondFieldNames": [
+          "user_id"
+        ],
+        "secondTableName": "user_scores",
+        "secondSchemaName": "public",
+        "secondRelation": "*",
+        "checkPoints": []
+      }
+    ]
+  },
+  "views": {}
+}

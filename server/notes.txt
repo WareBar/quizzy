@@ -1,0 +1,3 @@
+To be implemented
+-Add a duplicate guard on generating questions
+-For the choices, find first a similar choice in the database, if no similar, then create
