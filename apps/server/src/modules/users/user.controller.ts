@@ -13,6 +13,11 @@ export class UserController {
   //   return reply.code(201).send(user);
   // };
 
+
+  findById = (id:string) => {
+    return this.userService.findById(id)
+  }
+
   list = async () => {
     return this.userService.list();
   };

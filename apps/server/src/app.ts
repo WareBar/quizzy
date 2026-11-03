@@ -6,7 +6,8 @@ import path from 'node:path';
 import envPlugin from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
 import jwtPlugin from './plugins/jwt.js';
-import { TypeBoxTypeProvider } from "@fastify/type-provider-typebox";
+import { validatorCompiler, serializerCompiler, ZodTypeProvider } from "fastify-type-provider-zod";
+import cors from '@fastify/cors'
 import { AppError } from './errors.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -22,8 +23,11 @@ export function buildApp() {
         }
       }
     },
-  }).withTypeProvider<TypeBoxTypeProvider>();
+  }).withTypeProvider<ZodTypeProvider>();
 
+
+  fastify.setValidatorCompiler(validatorCompiler)
+  fastify.setSerializerCompiler(serializerCompiler)
 
 
 fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
@@ -49,7 +53,11 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
         detail: 'Something went wrong',
     })
 })
-
+  fastify.register(cors, {
+    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
+  })
   fastify.register(envPlugin);
   fastify.register(sensible);
   fastify.register(prismaPlugin);

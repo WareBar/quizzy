@@ -23,7 +23,13 @@ export default fp(async (fastify: FastifyInstance) => {
     try {
       await request.jwtVerify();
     } catch (err) {
-      reply.code(401).send({ message: 'Unauthorized' });
+      request.log.warn({ err }, 'jwt verification failed');
+      return reply.code(401).send({
+        code: 'UNAUTHORIZED',
+        detail: 'Invalid or missing token',
+      });
     }
   });
+
+
 });

@@ -1,14 +1,13 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import { AuthService } from './auth.service.js';
-import { RegisterBody, LoginBody,UserPublic } from './auth.schema.js';
-
+import {CreateUserInput, AuthLoginInput } from '@quizzy/shared';
 
 
 export class AuthController {
   constructor(private authService: AuthService, private fastify: FastifyRequest['server']) {}
 
   register = async (
-    request: FastifyRequest<{ Body: RegisterBody }>,
+    request: FastifyRequest<{ Body: CreateUserInput }>,
     reply: FastifyReply
   ) => {
     const user = await this.authService.register(request.body);
@@ -18,14 +17,12 @@ export class AuthController {
 
 
   login = async (
-    request: FastifyRequest<{ Body: LoginBody }>,
+    request: FastifyRequest<{ Body: AuthLoginInput }>,
     reply: FastifyReply
   ) => {
     const user = await this.authService.validateCredentials(request.body);
-    if (!user) {
-      return reply.code(401).send({ message: 'Invalid credentials' });
-    }
+
     const token = await reply.jwtSign({ id: user.id, email: user.email });
-    return reply.send({ user, token});
+    return reply.send({ token});
   };
 }

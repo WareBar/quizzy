@@ -1,7 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { AuthController } from './auth.controller.js';
 import { AuthService } from './auth.service.js';
-import { RegisterBody, LoginBody, AuthResponse } from './auth.schema.js';
+import { AuthLoginSchema, AuthResponseSchema, CreateUserSchema } from '@quizzy/shared';
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
   const service = new AuthService(fastify.prisma);
@@ -9,13 +9,13 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/register',
-    { schema: { body: RegisterBody, response: { 201: AuthResponse } } },
+    { schema: { body: CreateUserSchema, response: { 201: AuthResponseSchema } } },
     controller.register
   );
 
   fastify.post(
     '/login',
-    { schema: { body: LoginBody, response: { 200: AuthResponse } } },
+    { schema: { body: AuthLoginSchema, response: { 200: AuthResponseSchema } } },
     controller.login
   );
 };

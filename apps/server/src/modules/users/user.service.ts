@@ -1,15 +1,16 @@
+import { NotFoundError } from '../../errors.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
-// import type { CreateUserBody } from './user.schema.js';
+import { toUserResponse } from './user.mapper.js';
 
 export class UserService {
   constructor(private prisma: PrismaClient) {}
 
-  // create(data: CreateUserBody) {
-  //   return this.prisma.user.create({ data });
-  // }
 
-  findById(id: string) {
-    return this.prisma.user.findUnique({ where: { id } });
+  async findById(id: string) {
+    const user = await this.prisma.user.findUnique({ where: { id } });
+    if (!user) throw new NotFoundError("USER_NOT_FOUND",`User with an id of ${id} not found`)
+
+    return toUserResponse(user);
   }
 
   list() {
