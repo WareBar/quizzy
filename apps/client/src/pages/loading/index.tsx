@@ -8,7 +8,7 @@ import {
   SectionLoader,
 } from "../../components/loading"
 import { Button } from "../../components/ui/button"
-import Heading from "../../components/ui/heading"
+import {Heading} from "../../components/ui/heading"
 
 function Demo({
   title,

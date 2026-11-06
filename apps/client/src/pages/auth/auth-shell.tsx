@@ -1,7 +1,7 @@
 import { Check, Flame, Sparkles, Trophy } from "lucide-react"
 import { Outlet, useLocation } from "react-router-dom"
 
-import Heading from "../../components/ui/heading"
+import {Heading} from "../../components/ui/heading"
 
 const marqueeRows: {
   tone: string

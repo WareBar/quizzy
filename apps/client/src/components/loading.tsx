@@ -14,6 +14,7 @@ export type LoaderSize = "sm" | "md" | "lg"
 export interface LoaderProps {
   size?: LoaderSize
   label?: string
+  subLabel?:string
   className?: string
 }
 
@@ -172,6 +173,7 @@ function BouncingDots({ className }: { className?: string }) {
 export function PageLoader({
   size = "lg",
   label = "Loading Quizzy…",
+  subLabel = "Warming up the questions and sharpening the pencils.",
   className,
 }: LoaderProps) {
   return (
@@ -191,7 +193,7 @@ export function PageLoader({
         <div>
           <p className="text-lg font-black tracking-tight text-foreground">{label}</p>
           <p className="mt-1 text-sm font-semibold text-muted-foreground">
-            Warming up the questions and sharpening the pencils.
+            {subLabel}
           </p>
         </div>
       </div>

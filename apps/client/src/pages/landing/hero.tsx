@@ -1,5 +1,5 @@
 import Mascot from "../../components/mascot"
-import Heading from "../../components/ui/heading"
+import {Heading} from "../../components/ui/heading"
 import Icon from "../../components/icon"
 import { Button } from "../../components/ui/button"
 

@@ -2,8 +2,17 @@ import LandingPage from "../pages/landing";
 import AuthShell from "../pages/auth/auth-shell";
 import { LoginPage } from "../pages/auth/login";
 import { SignupPage } from "../pages/auth/sign-up";
-import DashboardPage from "../pages/dashboard";
+import LogoutPage from "../pages/auth/logout";
 import LoadingShowcasePage from "../pages/loading";
+
+// dashboard pages
+import DashboardPage from "../pages/dashboard";
+import {HostPage} from "../pages/dashboard/host/host";
+import SessionPage from "../pages/dashboard/host/session";
+import HistoryPage from "../pages/dashboard/history";
+import ProfilePage from "../pages/dashboard/profile";
+
+
 
 import GuestRoute from "./guest-route";
 
@@ -18,6 +27,7 @@ export const router = createBrowserRouter(
       <Route element={<AppLayout/>}>
             <Route index element={<LandingPage />} />
             <Route path="/loading" element={<LoadingShowcasePage />} />
+            <Route path="/logout" element={<LogoutPage />} />
 
             {/* For not logged in users */}
             <Route element={<GuestRoute />}>
@@ -30,9 +40,12 @@ export const router = createBrowserRouter(
 
             {/* For logged in users */}
             <Route element={<ProtectedRoute/>}>
-              <Route path="/dashboard" element={<DashboardPage/>}/>
+              <Route path="/dashboard/home" element={<DashboardPage/>}/>
+              <Route path="/dashboard/host" element={<HostPage/>}/>
+              <Route path="/dashboard/session/:joinCode?" element={<SessionPage/>}/>
+              <Route path="/dashboard/history" element={<HistoryPage/>}/>
+              <Route path="/dashboard/profile" element={<ProfilePage/>}/>
             </Route>
-
 
       </Route>
     </>

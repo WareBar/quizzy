@@ -4,7 +4,7 @@ import { ArrowRight, LockKeyhole, Mail, Sparkles, User } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { Button } from "../../components/ui/button"
-import Heading from "../../components/ui/heading"
+import {Heading} from "../../components/ui/heading"
 import { Input } from "../../components/ui/input"
 import { Label } from "../../components/ui/label"
 import { useAuth } from "../../context/auth-context";

@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from "react-router-dom";
 import { useAuth } from "../context/auth-context";
+import PageLoader from "../components/loading";
 
 const ProtectedRoute = () => {
   const { user, isLoading } = useAuth();
@@ -10,7 +11,9 @@ const ProtectedRoute = () => {
   // Optional: while checking auth
   if (isLoading) return (  
     <div className="flex items-center justify-center min-h-screen">
-      <p>Checking authentication</p>
+      <PageLoader
+      label="Checking authentication"
+      />
     </div>
   );
 

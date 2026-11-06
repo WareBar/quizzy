@@ -1,12 +1,15 @@
 import { Outlet, useNavigate, useLocation } from "react-router-dom";
+import { Home, Gamepad2, History, User } from "lucide-react";
 import Navigation from "../components/navigation";
 import Footer from "../components/footer";
 import { Button } from "../components/ui/button";
 import { useAuth } from "../context/auth-context";
+import { LogOut } from "lucide-react";
+
 
 
 const AppLayout = () => {
-    const {user, isLoading} = useAuth()
+    const {user, isLoading, logout} = useAuth()
 
     const landingNavigation = [
             { name: "why quizzy", to: "/" },
@@ -14,10 +17,10 @@ const AppLayout = () => {
         ]
 
     const dashboardNavigation = [
-            { name: "home", to: "/dashboard/home" },
-            { name: "host", to: "/dashboard/host" },
-            { name: "history", to: "/dashboard/history" },
-            { name: "profile", to: "/dashboard/profile" },
+            { name: "home", to: "/dashboard/home", icon:Home},
+            { name: "host", to: "/dashboard/host", icon:Gamepad2 },
+            { name: "history", to: "/dashboard/history", icon:History },
+            { name: "profile", to: "/dashboard/profile", icon:User },
         ]
 
 
@@ -25,8 +28,13 @@ const AppLayout = () => {
     const { pathname } = useLocation();
 
     const page = pathname
-    const isDashboard = page === "/dashboard" || page === "/dashboard/"
+    const isDashboard = page === "/dashboard" || page.startsWith("/dashboard/")
 
+
+    const handleLogout = () => {
+        logout()
+        navigate("/")
+    }
 
     return (
         <div className="flex min-h-screen flex-col">
@@ -44,8 +52,23 @@ const AppLayout = () => {
             <div className="flex gap-2">
                 {
                     isDashboard? (
-                        <div className="">
-                            <p>{!isLoading && user?.email}</p>
+                        <div className="flex items-center gap-2">
+                            <p
+                            className="text-sm"
+                            >{!isLoading && user?.email}</p>
+
+                            <Button
+                            variant="ghost"
+                            size="icon"
+                            className="rounded-full text-foreground hover:bg-muted"
+                            onClick={handleLogout}
+                            title="Log out"
+                            aria-label="Log out"
+                            >
+                                <LogOut
+                                 className="size-5"
+                                />
+                            </Button>
                         </div>
                     ):(
                         <div className="flex gap-2 h-10">

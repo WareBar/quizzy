@@ -2,6 +2,7 @@ import { NavLink, useLocation } from "react-router-dom"
 import { ThemeToggle } from "./theme-toggle"
 import { NavPills, type NavPillItem } from "./nav-pills"
 import { type ReactNode } from "react"
+import BrandCom from "./brand"
 
 export type NavigationItem = NavPillItem
 
@@ -11,7 +12,7 @@ interface NavigationProps {
   children?: ReactNode
 }
 
-const Navigation = ({ brand, navigationItems, children }: NavigationProps) => {
+const Navigation = ({ navigationItems, children }: NavigationProps) => {
   const { pathname } = useLocation()
   const isDashboard = pathname === "/dashboard" || pathname.startsWith("/dashboard/")
 
@@ -31,7 +32,9 @@ const Navigation = ({ brand, navigationItems, children }: NavigationProps) => {
         }
       >
         {/* Left: brand */}
-        <div className="flex items-center justify-self-start">{brand}</div>
+        <div className="flex items-center justify-self-start">
+          <BrandCom/>
+        </div>
 
         {/* Center: pill tabs on the dashboard, plain links elsewhere */}
         {isDashboard ? (
