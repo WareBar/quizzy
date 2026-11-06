@@ -108,6 +108,8 @@ model QuizSession {
   @@map("quiz_sessions")
 }
 
+// When Session status is set to ACTIVE
+// Create the record for quiz participant
 model QuizParticipant {
   id        String   @id @default(uuid()) @db.Uuid
   sessionId String   @map("session_id") @db.Uuid
@@ -154,7 +156,7 @@ model Choice {
   @@index([questionId])
   @@map("choices")
 }
-
+  
 model UserAnswer {
   id             String   @id @default(uuid()) @db.Uuid
   participantId  String   @map("participant_id") @db.Uuid

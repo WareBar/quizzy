@@ -6,7 +6,6 @@ import type { ListArgs } from '../../plugins/query-builder.js';
 export class CategoryService {
     constructor(private prisma: PrismaClient) {}
 
-
     async findById(id:string){
         const category = await this.prisma.category.findUnique({where:{id}})
         if (!category) throw new NotFoundError("CATEGORY_NOT FOUND",`Category with an ID of ${id} not found`)

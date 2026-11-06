@@ -17,6 +17,9 @@ declare module '@fastify/jwt' {
 export default fp(async (fastify: FastifyInstance) => {
   await fastify.register(jwt, {
     secret: fastify.config.JWT_SECRET,
+    sign:{
+      expiresIn:'20m'
+    }
   });
 
   fastify.decorate('authenticate', async (request: FastifyRequest, reply: FastifyReply) => {

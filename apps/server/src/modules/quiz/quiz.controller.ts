@@ -1,0 +1,74 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import {
+    quizFilters,
+    quizSortable,
+    type ListQuizQuery,
+    CreateQuizWithQuestionInput,
+    UpdateQuizInput
+} from "@quizzy/shared"
+import { QuizService } from './quiz.service.js';
+import { pageLink } from '../../utils/page.js';
+import { idParamsType } from '@quizzy/shared';
+
+export class QuizController {
+    constructor (
+        private quizService: QuizService,
+        private fastify: FastifyInstance
+    ){}
+
+    findById = async (
+        request: FastifyRequest<{ Params: idParamsType}>,
+        reply: FastifyReply
+    ) => {
+        const {id} = request.params
+        return this.quizService.findBy(id)
+    }
+
+    create = async (
+        request: FastifyRequest<{Body:CreateQuizWithQuestionInput}>,
+        reply: FastifyReply
+    ) => {
+        return this.quizService.create(request.body, request.user.id)
+    }
+
+    update = async (
+        request: FastifyRequest<{ Params: idParamsType; Body: UpdateQuizInput }>,
+        reply: FastifyReply
+    ) => {
+        return this.quizService.update(request.params.id, request.body, request.user.id)
+    }
+
+    list = async (
+        request: FastifyRequest<{ Querystring: ListQuizQuery }>,
+        reply: FastifyReply,
+    ) => {
+        const query = request.query;
+        const args = this.fastify.buildListArgs(query, {
+        filters: quizFilters,
+        sortable: quizSortable,
+        defaultSort: quizSortable[0],
+        });
+
+        const { results, total } = await this.quizService.list(args);
+
+        const page = query.page;
+        const pageSize = query.page_size;
+        const totalPages = Math.ceil(total / pageSize);
+
+        return reply.send({
+        status: 'success',
+        total,
+        page,
+        page_size: pageSize,
+        total_pages: totalPages,
+        next: page < totalPages ? pageLink(request.url, page + 1, pageSize) : null,
+        previous: page > 1 ? pageLink(request.url, page - 1, pageSize) : null,
+        results,
+        });
+    };
+
+    
+
+
+}
+

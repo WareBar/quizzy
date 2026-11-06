@@ -6,6 +6,7 @@ import path from 'node:path';
 import envPlugin from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
 import jwtPlugin from './plugins/jwt.js';
+import queryBuilderPlugin from './plugins/query-builder.js';
 import { validatorCompiler, serializerCompiler, ZodTypeProvider } from "fastify-type-provider-zod";
 import cors from '@fastify/cors'
 import { AppError } from './errors.js';
@@ -62,6 +63,7 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
   fastify.register(sensible);
   fastify.register(prismaPlugin);
   fastify.register(jwtPlugin);
+  fastify.register(queryBuilderPlugin);
   // Autoload every plugin in plugins/ (already handled above manually for
   // clarity — in larger apps you'd autoload this whole folder instead)
 
