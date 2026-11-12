@@ -10,6 +10,12 @@ import queryBuilderPlugin from './plugins/query-builder.js';
 import { validatorCompiler, serializerCompiler, ZodTypeProvider } from "fastify-type-provider-zod";
 import cors from '@fastify/cors'
 import { AppError } from './errors.js';
+
+import websocket from '@fastify/websocket';
+import { SessionHub } from './modules/session/session.hub.js';
+import sessionGateway from './modules/session/session.gateway.js';
+
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildApp() {
@@ -66,6 +72,12 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
   fastify.register(queryBuilderPlugin);
   // Autoload every plugin in plugins/ (already handled above manually for
   // clarity — in larger apps you'd autoload this whole folder instead)
+
+
+  fastify.register(websocket)
+
+  const hub = new SessionHub();
+  fastify.register(sessionGateway, {hub})
 
   // Autoload every module in modules/ as routes, each in its own encapsulated context
   fastify.register(autoload, {
