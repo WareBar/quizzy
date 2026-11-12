@@ -204,12 +204,12 @@ Generated content is a draft, not a final result. The host is always the editor 
 - [x] Fastify API with Prisma, PostgreSQL, and JWT authentication
 - [x] Frontend shell: landing page, auth, dashboard, and profile
 - [x] Manual quiz creation with the question builder
-- [ ] AI quiz generation wired into the host review flow
+- [x] AI quiz generation wired into the host review flow
 - [ ] Solo play flow
-- [ ] Live sessions with join codes and real-time updates
-- [ ] Per-session leaderboards and top-3 speed bonus
+- [x] Live sessions with join codes and real-time updates
+- [x] Per-session leaderboards and top-3 speed bonus
 - [ ] Daily streaks and a weekly global leaderboard
-- [ ] Guest players (join with just a code and nickname)
+- [x] Guest players (join with just a code and nickname)
 
 ---
 
