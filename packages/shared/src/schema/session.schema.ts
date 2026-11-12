@@ -1,11 +1,11 @@
 import { z } from 'zod';
 import { QuizResponseSchema } from './quiz.schema.js';
-import { QuizMode } from './enums.schema.js';
+import { QuizMode, SessionStatus } from './enums.schema.js';
 import { ParticipantResponseSchema } from './participant.schema.js';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
 
-export const SessionStatus = z.enum(['LOBBY', 'ACTIVE', 'FINISHED']);
-export type SessionStatusType = z.infer<typeof SessionStatus>;
+// export const SessionStatus = z.enum(['LOBBY', 'ACTIVE', 'FINISHED']);
+// export type SessionStatusType = z.infer<typeof SessionStatus>;
 
 export const sessionSortable = [
   'id',

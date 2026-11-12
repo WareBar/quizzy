@@ -10,3 +10,6 @@ export type QuizModeType = z.infer<typeof QuizMode>;
 
 export const SessionStatus = z.enum(['LOBBY', 'ACTIVE', 'FINISHED']);
 export type SessionStatusType = z.infer<typeof SessionStatus>;
+
+export const Difficulty = z.enum(['EASY', 'MEDIUM', 'HARD']);
+export type DifficultyType = z.infer<typeof Difficulty>;

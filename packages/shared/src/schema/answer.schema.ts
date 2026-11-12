@@ -74,3 +74,30 @@ export const AnswersResponseSchema = z.array(AnswerResponseSchema);
 export const AnswerListResponseSchema = createListResponseSchema(AnswerResponseSchema);
 
 export type AnswerListResponse = z.infer<typeof AnswerListResponseSchema>;
+
+export const QuestionAnswersSchema = z.object({
+  id: z.uuid(),
+  questionText: z.string(),
+  explanation: z.string(),
+  choices: z.array(
+    z.object({
+      id: z.uuid(),
+      choiceText: z.string(),
+      isCorrect: z.boolean(),
+      count: z.number().int(),
+      answeredBy: z.array(
+        z.object({
+          id: z.uuid(),
+          nickname: z.string(),
+          userId: z.uuid()
+        }),
+      ),
+    }),
+  ),
+});
+
+export type QuestionAnswers = z.infer<typeof QuestionAnswersSchema>;
+
+export const QuestionAnswersListSchema = z.array(QuestionAnswersSchema);
+
+export type QuestionAnswersList = z.infer<typeof QuestionAnswersListSchema>;
