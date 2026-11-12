@@ -8,6 +8,22 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "bg-primary text-primary-foreground hover:bg-primary/80",
+        choice: `
+          group relative w-full justify-start gap-3
+          rounded-xl border-2 border-border bg-card
+          px-4 py-6 text-left text-base font-semibold
+          shadow-[0_4px_0_0_hsl(var(--border))]
+          transition-all duration-150 ease-out
+
+          hover:-translate-y-0.5
+          hover:border-primary hover:bg-primary/10 hover:text-primary
+          hover:shadow-[0_6px_0_0_hsl(var(--primary))]
+
+          active:translate-y-1 active:shadow-none
+
+          focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2
+          disabled:pointer-events-none disabled:opacity-60 
+        `,
         outline:
           "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
