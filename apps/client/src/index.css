@@ -23,6 +23,15 @@
   --muted: #f3f0eb;
   --line: #e7e3dc;
   --soft-line: #eeeae3;
+  --gold: #e3b341;
+  --gold-soft: #fbf1d3;
+  --gold-ink: #7a5708;
+  --silver: #b7bfcc;
+  --silver-soft: #eef1f5;
+  --silver-ink: #4d5666;
+  --bronze: #c8885a;
+  --bronze-soft: #f6e4d3;
+  --bronze-ink: #6a3c1b;
   --shadow: 0 16px 40px rgba(59, 53, 83, .09);
   --shadow-soft: 0 8px 24px rgba(59, 53, 83, .07);
   --radius-xl: 32px;
@@ -210,6 +219,8 @@ footer { min-height: 180px; padding: 40px max(24px, calc((100% - 1180px)/2)); di
   --color-input: var(--input);
   --color-border: var(--border);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-error: var(--error);
   --color-accent-foreground: var(--accent-foreground);
   --color-accent: var(--accent);
   --color-muted-foreground: var(--muted-foreground);
@@ -265,6 +276,27 @@ footer { min-height: 180px; padding: 40px max(24px, calc((100% - 1180px)/2)); di
   --sidebar-accent-foreground: oklch(0.985 0 0);
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
+
+  /* Legacy pastel palette (dark variants) */
+  --off-white: oklch(0.16 0 0);
+  --primary-dark: oklch(0.82 0.09 305);
+  --success: oklch(0.76 0.10 155);
+  --error: oklch(0.72 0.16 25);
+  --sage: oklch(0.30 0.04 155);
+  --lavender: oklch(0.33 0.05 300);
+  --peach: oklch(0.36 0.06 55);
+  --cream: oklch(0.34 0.04 90);
+  --line: oklch(1 0 0 / 12%);
+  --soft-line: oklch(1 0 0 / 8%);
+  --gold: oklch(0.82 0.13 85);
+  --gold-soft: oklch(0.36 0.05 85);
+  --gold-ink: oklch(0.9 0.08 90);
+  --silver: oklch(0.78 0.02 260);
+  --silver-soft: oklch(0.34 0.01 260);
+  --silver-ink: oklch(0.9 0.01 260);
+  --bronze: oklch(0.7 0.1 55);
+  --bronze-soft: oklch(0.34 0.05 55);
+  --bronze-ink: oklch(0.88 0.07 60);
 }
 
 /* Question builder */
@@ -292,3 +324,120 @@ footer { min-height: 180px; padding: 40px max(24px, calc((100% - 1180px)/2)); di
 .builder-explanation-input { width: 100%; min-height: 74px; padding: 10px 12px; resize: vertical; border: 1px solid var(--line); border-radius: 12px; background: white; color: var(--ink); font: inherit; font-size: 12px; outline: none; transition: border-color .2s ease, box-shadow .2s ease; }
 .builder-explanation-input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(117,103,180,.12); }
 .builder-explanation-input::placeholder { color: var(--muted-foreground); }
+
+/* Dark mode: hard-coded light surfaces -> theme tokens */
+.dark .panel,
+.dark .form-panel,
+.dark .builder-panel,
+.dark .leaderboard-card,
+.dark .hosted-quiz,
+.dark .history-group,
+.dark .profile-card,
+.dark .result-stats,
+.dark .answers button,
+.dark .difficulty-options button,
+.dark .host-select,
+.dark .builder-explanation-input,
+.dark .choice-card {
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.dark .builder-question.editing,
+.dark .answers button > span,
+.dark .quiz-header > button,
+.dark .quiz-progress,
+.dark .choice-arrow,
+.dark .hosted-action,
+.dark .insight-icon,
+.dark .level-track,
+.dark .kpi-card .kpi-icon,
+.dark .feature-icon,
+.dark .category-icon,
+.dark .streak-pill {
+  background: var(--muted);
+}
+
+.dark .segmented,
+.dark .dash-nav nav {
+  background: var(--muted);
+}
+
+.dark .segmented button.active,
+.dark .dash-nav nav button.active,
+.dark .answers button.selected,
+.dark .difficulty-options button.selected {
+  background: color-mix(in oklch, var(--primary) 24%, var(--card));
+  color: var(--foreground);
+}
+
+.dark .quiz-header {
+  background: color-mix(in oklch, var(--card) 75%, transparent);
+}
+
+.dark .dash-nav {
+  background: color-mix(in oklch, var(--card) 88%, transparent);
+  border-color: var(--border);
+}
+
+.dark .donut::after,
+.dark .grade-badge {
+  background: var(--card);
+}
+
+/* Dark ink text that now sits on dark surfaces */
+.dark .builder-field,
+.dark .host-select,
+.dark .hosted-stat strong,
+.dark .profile-stats strong,
+.dark .trust-row strong,
+.dark .button-secondary,
+.dark .button-ghost,
+.dark .streak {
+  color: var(--foreground);
+}
+
+/* Border/shadow colors that were hard-coded light */
+.dark .stepper > div {
+  color: var(--muted-foreground);
+}
+.dark .stepper > div > span {
+  border-color: var(--border);
+}
+.dark .stepper > div > i {
+  background: var(--border);
+}
+.dark .builder-empty,
+.dark .feature-card {
+  border-color: var(--border);
+}
+.dark .answers button {
+  box-shadow: 0 3px 0 var(--border);
+}
+.dark .answers button.selected {
+  box-shadow: 0 3px 0 var(--secondary);
+}
+.dark .builder-options > div.builder-choice .choice-remove:hover {
+  background: color-mix(in oklch, var(--destructive) 18%, transparent);
+}
+.dark .profile-avatar button {
+  border-color: var(--card);
+}
+.dark .chart-y,
+.dark .chart-x {
+  color: var(--muted-foreground);
+}
+
+/* White-on-primary elements flip when --primary becomes near-white */
+.dark .logo-mark,
+.dark .button-primary,
+.dark .stepper > div.active > span,
+.dark .answers button.selected > span,
+.dark .mini-people b {
+  color: var(--primary-foreground);
+}
+
+.dark .hosted-icon.peach,
+.dark .choice-card:nth-child(2) .choice-icon {
+  color: var(--foreground);
+}
