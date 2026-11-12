@@ -76,7 +76,7 @@ export default function LoadingShowcasePage() {
 
       <div className="relative mx-auto flex w-full max-w-4xl flex-col gap-6">
         <header className="max-w-2xl">
-          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--cream)] px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#8b6a2e]">
+          <span className="inline-flex items-center gap-2 rounded-full bg-[var(--cream)] px-3 py-1.5 text-[11px] font-black uppercase tracking-[0.14em] text-[#8b6a2e] dark:text-foreground">
             Component gallery
           </span>
           <Heading level={1} className="mt-4 text-[clamp(36px,6vw,52px)]">

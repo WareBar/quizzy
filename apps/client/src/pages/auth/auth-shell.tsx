@@ -1,5 +1,6 @@
-import { Check, Flame, Sparkles, Trophy } from "lucide-react"
+import { Check, Flame, Trophy } from "lucide-react"
 import { Outlet, useLocation } from "react-router-dom"
+import writingMascot from "../../assets/icons/writing.png"
 
 import {Heading} from "../../components/ui/heading"
 
@@ -34,7 +35,7 @@ const marqueeRows: {
     items: ["Learn as you play", "Big questions", "Bright minds", "Aha moments", "Keep your streak", "Quiz night", "Stay curious"],
   },
   {
-    tone: "bg-[var(--peach)] text-[#8b5140]",
+    tone: "bg-[var(--peach)] text-[#8b5140] dark:text-foreground",
     duration: "60s",
     reverse: true,
     uppercase: false,
@@ -47,7 +48,7 @@ const marqueeRows: {
     ],
   },
   {
-    tone: "bg-[var(--cream)] text-[#8b6a2e]",
+    tone: "bg-[var(--cream)] text-[#8b6a2e] dark:text-foreground",
     duration: "50s",
     items: ["Astronomy", "Biology", "Geography", "Literature", "Music", "Film", "Food", "Sports", "Technology"],
   },
@@ -93,7 +94,11 @@ function MarqueeRow({
                 }
               >
                 {item}
-                <span className="text-[0.85em] opacity-50">✦</span>
+                <span className="text-[0.85em] opacity-50">
+                <img
+                className="h-10 w-10"
+                src={writingMascot} alt="" />
+                </span>
               </span>
             ))}
           </div>
@@ -156,9 +161,6 @@ export default function AuthShell() {
           <span aria-hidden="true" className="pointer-events-none absolute bottom-12 right-10 text-4xl font-black text-[var(--peach)]">+</span>
 
           <div className="relative">
-            <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-primary">
-              <Sparkles size={14} /> {isSignup ? "Join the club" : "Welcome back"}
-            </span>
             <Heading level={1} className="mt-4 text-[clamp(36px,3.6vw,48px)]">
               {title}
             </Heading>
@@ -169,14 +171,14 @@ export default function AuthShell() {
 
           <div className="relative my-8 flex flex-1 items-center justify-center">
             <div className="relative w-full max-w-[320px]">
-              <div className="absolute -left-5 -top-5 z-10 flex -rotate-6 items-center gap-1.5 rounded-full border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1.5 text-[11px] font-black text-[var(--ink)] shadow-[3px_3px_0_rgba(40,38,58,.15)]">
+              <div className="absolute -left-5 -top-5 z-10 flex -rotate-6 items-center gap-1.5 rounded-full border-2 border-[var(--ink)] bg-[var(--cream)] px-3 py-1.5 text-[11px] font-black text-[var(--ink)] shadow-[3px_3px_0_rgba(40,38,58,.15)] dark:text-foreground">
                 <Flame size={14} className="text-[#c96a3f]" /> 12 day streak
               </div>
 
               <div className="-rotate-2 rounded-[28px] border border-border bg-card p-5 shadow-[0_20px_45px_rgba(59,53,83,.16)]">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-black uppercase tracking-[0.14em] text-primary">{quiz.category}</span>
-                  <span className="rounded-full bg-[var(--cream)] px-2.5 py-1 text-[10px] font-black text-[#8b6a2e]">{quiz.progress}</span>
+                  <span className="rounded-full bg-[var(--cream)] px-2.5 py-1 text-[10px] font-black text-[#8b6a2e] dark:text-foreground">{quiz.progress}</span>
                 </div>
                 <p className="mt-4 text-[17px] font-extrabold leading-snug text-foreground">
                   {quiz.prompt}
@@ -220,7 +222,7 @@ export default function AuthShell() {
           </div>
 
           <div className="relative flex items-center gap-3">
-            <span className="avatar-stack text-[var(--ink)]"><i>MC</i><i>TB</i><i>NA</i></span>
+            <span className="avatar-stack text-[var(--ink)] dark:text-foreground"><i>MC</i><i>TB</i><i>NA</i></span>
             <p className="text-xs font-semibold leading-snug text-muted-foreground">
               <strong className="text-foreground">12,000+</strong> curious minds playing today
             </p>
@@ -229,7 +231,6 @@ export default function AuthShell() {
 
         <div className="flex w-full min-w-0 flex-col justify-center p-6 sm:p-8 lg:flex-1 lg:border-l lg:border-border lg:p-10">
           <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <span className="logo-mark"><Sparkles size={18} strokeWidth={2} /></span>
             <span className="text-xl font-black tracking-tight text-foreground">Quizzy</span>
           </div>
           <Outlet />

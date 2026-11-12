@@ -1,6 +1,6 @@
 import { useState } from "react"
 
-import { ArrowRight, LockKeyhole, Mail, Sparkles, User } from "lucide-react"
+import { ArrowRight, LockKeyhole, Mail, User } from "lucide-react"
 import { Link, useNavigate } from "react-router-dom"
 
 import { Button } from "../../components/ui/button"
@@ -60,9 +60,6 @@ export function SignupPage() {
   return (
     <form onSubmit={handleSubmit} noValidate className="w-full">
       <div>
-        <span className="inline-flex items-center gap-2 text-xs font-black uppercase tracking-[0.12em] text-primary">
-          <Sparkles size={14} /> Join the fun
-        </span>
         <Heading level={2} className="mt-3 text-[clamp(28px,4vw,36px)]">
           Create your account
         </Heading>
