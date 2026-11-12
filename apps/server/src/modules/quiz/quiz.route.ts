@@ -1,6 +1,7 @@
-import fastify, { type FastifyPluginAsync } from 'fastify';
+import { type FastifyPluginAsync } from 'fastify';
 import { QuizController } from './quiz.controller.js';
 import { QuizService } from './quiz.service.js';
+import { CategoryService } from '../category/category.service.js';
 
 import { 
     CreateQuizWithQuestionsSchema,
@@ -8,6 +9,8 @@ import {
     QuizResponseSchema,
     QuizWithSessionResponseSchema,
     UpdateQuizSchema,
+    GenerateQuizSchema,
+    AiQuizResponseSchema,
     listQuizQuery
 } from '@quizzy/shared';
 import { SessionService } from '../session/session.service.js';
@@ -17,7 +20,19 @@ import { idParams } from '@quizzy/shared';
 const quizRoutes: FastifyPluginAsync = async (fastify) => {
     const sessionService = new SessionService(fastify.prisma)
     const service = new QuizService(fastify.prisma, sessionService)
-    const controller = new QuizController(service, fastify)
+    const categoryService = new CategoryService(fastify.prisma)
+    const controller = new QuizController(service, categoryService, fastify)
+
+    fastify.post(
+        "/generate",
+        {
+            onRequest:[fastify.authenticate],
+            schema:{
+                body:GenerateQuizSchema,
+                response:{200:AiQuizResponseSchema}
+            }
+        }, controller.generate
+    )
 
     fastify.get(
         "/",

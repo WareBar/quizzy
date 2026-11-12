@@ -7,12 +7,15 @@ import {
     UpdateQuizInput
 } from "@quizzy/shared"
 import { QuizService } from './quiz.service.js';
+import { CategoryService } from '../category/category.service.js';
+import { generateQuizFromAI } from '../ai/ai.service.js';
 import { pageLink } from '../../utils/page.js';
-import { idParamsType } from '@quizzy/shared';
+import { idParamsType, type GenerateQuizInput } from '@quizzy/shared';
 
 export class QuizController {
     constructor (
         private quizService: QuizService,
+        private categoryService: CategoryService,
         private fastify: FastifyInstance
     ){}
 
@@ -36,6 +39,18 @@ export class QuizController {
         reply: FastifyReply
     ) => {
         return this.quizService.update(request.params.id, request.body, request.user.id)
+    }
+
+    generate = async (
+        request: FastifyRequest<{ Body: GenerateQuizInput }>,
+        reply: FastifyReply
+    ) => {
+        const { categoryId, ...rest } = request.body
+        const category = await this.categoryService.findById(categoryId)
+        return generateQuizFromAI(this.fastify.config.GEMINI_API_KEY, {
+            ...rest,
+            categoryName: category.name,
+        })
     }
 
     list = async (
