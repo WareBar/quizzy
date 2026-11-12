@@ -15,15 +15,19 @@ import {
     CreateQuestionSchema,
     type CreateQuestionInput,
     type CreateChoiceInput,
+    type DifficultyType,
+    type AiQuizResponse,
 } from "@quizzy/shared"
 import api from "../../../utils/api"
 import ComponentWrapper from "../../../components/component-wrapper"
 import { useQuiz } from "../../../hooks/useQuiz"
+import { useGenerateQuiz } from "../../../hooks/useGenerateQuiz"
 import { useNavigate } from "react-router-dom"
+import { Notebook } from "lucide-react"
 
 
 // Difficulty is not stored on Quiz; it decides Question.points for every question in the quiz.
-type Difficulty = 'EASY' | 'MEDIUM' | 'HARD'
+type Difficulty = DifficultyType
 
 const DIFFICULTY_POINTS: Record<Difficulty, CreateQuestionInput['points']> = {
     EASY: 20,
@@ -39,6 +43,8 @@ type QuizFormState = Pick<CreateQuizPayload, 'title'> & {
     source: QuizSource | null
     categoryId: string | null
     difficulty: Difficulty | null
+    topic: string
+    questionCount: number
 }
 
 // Choice: choiceText, isCorrect. `id` is client-only (React key / radio handling).
@@ -75,9 +81,21 @@ const QuestionDraftSchema = CreateQuestionSchema
     .pick({ questionText: true, choices: true })
     .extend({ explanation: z.string().min(1, 'Explanation is required') })
 
-const isStep2Valid = (quiz: QuizFormState) =>
-    Step2Schema.safeParse({ title: quiz.title.trim(), categoryId: quiz.categoryId }).success &&
-    !!quiz.difficulty
+const isStep2Valid = (quiz: QuizFormState) => {
+    const baseValid =
+        Step2Schema.safeParse({ title: quiz.title.trim(), categoryId: quiz.categoryId }).success &&
+        !!quiz.difficulty
+
+    if (!baseValid) return false
+    if (quiz.source !== 'AI') return true
+
+    return (
+        quiz.topic.trim().length > 0 &&
+        Number.isInteger(quiz.questionCount) &&
+        quiz.questionCount >= 1 &&
+        quiz.questionCount <= 20
+    )
+}
 
 const isStep3Valid = (questions: BuilderQuestion[]) => questions.length >= 1
 
@@ -86,6 +104,18 @@ const getStep2Message = (quiz: QuizFormState) => {
     if (quiz.title.trim().length === 0) missing.push('a title')
     if (!quiz.categoryId) missing.push('a category')
     if (!quiz.difficulty) missing.push('a difficulty')
+
+    if (quiz.source === 'AI') {
+        if (quiz.topic.trim().length === 0) missing.push('a topic')
+        if (
+            !Number.isInteger(quiz.questionCount) ||
+            quiz.questionCount < 1 ||
+            quiz.questionCount > 20
+        ) {
+            missing.push('a question count between 1 and 20')
+        }
+    }
+
     return missing.length ? `Please add ${missing.join(', ')} to continue.` : null
 }
 
@@ -124,6 +154,19 @@ const buildPayload = (
     }
 }
 
+// Maps AI-generated questions into the editable builder shape (fresh client ids).
+const toBuilderQuestions = (quiz: AiQuizResponse): BuilderQuestion[] =>
+    quiz.questions.map((question) => ({
+        id: crypto.randomUUID(),
+        questionText: question.questionText,
+        explanation: question.explanation,
+        choices: question.choices.map((choice) => ({
+            id: crypto.randomUUID(),
+            choiceText: choice.choiceText,
+            isCorrect: choice.isCorrect,
+        })),
+    }))
+
 //**PAGE */
 
 export const HostPage = () => {
@@ -136,6 +179,7 @@ export const HostPage = () => {
                 navigate(`/dashboard/session/${data.session.joinCode}`)
             }
     })
+    const { generate, isGenerating } = useGenerateQuiz()
 
     useEffect(()=>{
         console.log(createdData)
@@ -147,6 +191,8 @@ export const HostPage = () => {
         title: '',
         categoryId: null,
         difficulty: null,
+        topic: '',
+        questionCount: 5,
     })
     const [questions, setQuestions] = useState<BuilderQuestion[]>([])
 
@@ -166,6 +212,33 @@ export const HostPage = () => {
     }
 
     const back = () => setStep((current) => Math.max(current - 1, 1))
+
+    const handleStep2Proceed = () => {
+        if (!isStep2Valid(quiz)) return
+
+        if (quiz.source !== 'AI') {
+            next()
+            return
+        }
+
+        const { title, topic, categoryId, difficulty, questionCount } = quiz
+        if (!categoryId || !difficulty) return
+
+        generate(
+            { title: title.trim(), topic: topic.trim(), categoryId, difficulty, questionCount },
+            {
+                onSuccess: (data) => {
+                    if (!data.topicMatchesCategory) {
+                        console.log('AI topic does not match category:', data.mismatchReason)
+                        return
+                    }
+
+                    setQuestions(toBuilderQuestions(data))
+                    setStep((current) => Math.min(current + 1, 4))
+                },
+            }
+        )
+    }
 
     const handleSubmit = () => {
         if (!isStep1Valid(quiz) || !isStep2Valid(quiz) || !isStep3Valid(questions)) return
@@ -246,7 +319,8 @@ export const HostPage = () => {
                 quiz={quiz}
                 updateQuiz={updateQuiz}
                 onBack={back}
-                next={next}
+                onProceed={handleStep2Proceed}
+                isGenerating={isGenerating}
                 />
             }
 
@@ -317,12 +391,6 @@ export const ChoiceCard = ({
 };
 
 
-// Placeholder categories. Replace with rows from the `categories` table (id = uuid, value = name).
-// const categoryOptions: ChooseOption[] = [
-//     { id: "11111111-1111-4111-8111-111111111111", value: "General Knowledge" },
-//     { id: "22222222-2222-4222-8222-222222222222", value: "Science" },
-//     { id: "33333333-3333-4333-8333-333333333333", value: "History" },
-// ]
 
 const difficultyOptions: ChooseOption[] = [
     { id: "EASY", value: "Easy" },
@@ -334,20 +402,23 @@ const QuizPage = ({
     quiz,
     updateQuiz,
     onBack,
-    next,
+    onProceed,
+    isGenerating,
 }: {
     quiz: QuizFormState
     updateQuiz: (patch: Partial<QuizFormState>) => void
     onBack: () => void
-    next: () => void
+    onProceed: () => void
+    isGenerating: boolean
 }) => {
     const valid = isStep2Valid(quiz)
     const message = getStep2Message(quiz)
+    const isAI = quiz.source === 'AI'
 
     const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault()
-        if (!isStep2Valid(quiz)) return
-        next()
+        if (!isStep2Valid(quiz) || isGenerating) return
+        onProceed()
     }
 
 
@@ -366,7 +437,6 @@ const QuizPage = ({
     const categoryOptions: ChooseOption[] =
         data?.results.map((category) => ({ id: category.id, value: category.name })) ?? []
     
-
     return (
         <section
         className="host-content form-panel"
@@ -427,6 +497,35 @@ const QuizPage = ({
 
                 </div>
 
+                {isAI && (
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+                        {/* topic */}
+                        <div className="">
+                            <Label className="pl-1 pb-2">Topic</Label>
+                            <Input
+                            type='text'
+                            value={quiz.topic}
+                            onChange={(event) => updateQuiz({ topic: event.target.value })}
+                            placeholder="e.g. The fall of the Roman Empire"
+                            className="p-5 placeholder:font-heading"
+                            />
+                        </div>
+
+                        {/* number of questions */}
+                        <div className="">
+                            <Label className="pl-1 pb-2">Questions</Label>
+                            <Input
+                            type='number'
+                            min={1}
+                            max={20}
+                            value={quiz.questionCount}
+                            onChange={(event) => updateQuiz({ questionCount: Number(event.target.value) })}
+                            className="p-5 w-28"
+                            />
+                        </div>
+                    </div>
+                )}
+
                 {!valid && message && (
                     <p className="text-sm text-muted-foreground">{message}</p>
                 )}
@@ -443,8 +542,8 @@ const QuizPage = ({
                     variant={'default'}
                     className="font-bold p-5 rounded-full"
                     type="submit"
-                    disabled={!valid}
-                    >Proceed</Button>
+                    disabled={!valid || isGenerating}
+                    >{isAI && isGenerating ? 'Generating…' : 'Proceed'}</Button>
                 </div>
 
             </form>
@@ -878,8 +977,9 @@ const QuestionBuilder = ({
                         </div>
 
                         {question.explanation.trim() && (
-                            <div className="builder-explanation">
-                                <Icon name="spark" size={16} />
+                            <div className="text-sm text-muted-foreground mt-2">
+                                {/* <Icon name="Note" size={16} /> */}
+                                <Notebook size={16} className="inline"/>
                                 {question.explanation}
                             </div>
                         )}
