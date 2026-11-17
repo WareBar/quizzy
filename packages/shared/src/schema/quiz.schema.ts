@@ -4,8 +4,7 @@ import { CreateQuestionSchema } from './question.schema.js';
 import { QuizQuestionResponseSchema } from './quiz-question.schema.js';
 import { UserResponseSchema } from './user.schema.js';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
-import { SessionResponseSchema } from './session.schema.js';
-import { QuizSource, QuizMode } from './enums.schema.js';
+import { QuizSource } from './enums.schema.js';
 
 export const quizSortable = [
   'id',
@@ -52,18 +51,33 @@ export const CreateQuizSchema = z.object({
 
 export type CreateQuizInput = z.infer<typeof CreateQuizSchema>;
 
-export const CreateQuizWithQuestionsSchema = CreateQuizSchema.omit({ hostId: true }).extend({
-  questions: z.array(CreateQuestionSchema).min(1),
-  mode: QuizMode.default("SOLO")
+const quizBase = CreateQuizSchema.omit({ hostId: true });
+
+
+export const SoloQuizSchema = quizBase.extend({
+  difficulty: z.enum(['EASY', 'MEDIUM', 'HARD']),
+  mode: z.literal('SOLO'),
 });
 
-export type CreateQuizWithQuestionInput = z.infer<typeof CreateQuizWithQuestionsSchema>;
+export const LiveQuizSchema = quizBase.extend({
+  questions: z.array(CreateQuestionSchema).min(1),
+  mode: z.literal('LIVE'),
+});
+
+export type LiveQuizInput = z.infer<typeof LiveQuizSchema>;
+
+export const CreateQuizByModeSchema = z.discriminatedUnion('mode', [
+  SoloQuizSchema,
+  LiveQuizSchema,
+]);
 
 
-// export const CreateQuizWithSessionSchema = CreateQuizWithQuestionsSchema.extend({
-//     mode: QuizMode.default("SOLO"),
-//   });
-// export type CreateQuizWithSessionInput = z.infer<typeof CreateQuizWithSessionSchema>;
+export type CreateQuizByModeInput = z.infer<typeof CreateQuizByModeSchema>;
+
+export const CreateSoloQuiz = CreateQuizSchema.omit({hostId:true}).extend({
+  difficulty: z.enum(['EASY','MEDIUM','HARD']),
+})
+export type CreateSoloQuizInput = z.infer<typeof CreateSoloQuiz>;
 
 
 export const UpdateQuizSchema = z.object({

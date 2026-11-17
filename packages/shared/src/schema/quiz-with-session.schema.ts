@@ -1,3 +1,5 @@
+// create to avoid circular import errors between quiz and session schema
+
 import { z } from 'zod';
 import { QuizResponseSchema } from './quiz.schema.js';
 import { SessionResponseSchema } from './session.schema.js';

@@ -89,7 +89,8 @@ export const QuestionAnswersSchema = z.object({
         z.object({
           id: z.uuid(),
           nickname: z.string(),
-          userId: z.uuid()
+          userId: z.uuid(),
+          totalPoints: z.number(),
         }),
       ),
     }),

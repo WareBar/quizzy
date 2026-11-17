@@ -75,3 +75,16 @@ export const UsersResponseSchema = z.array(UserResponseSchema);
 export const UserListResponseSchema = createListResponseSchema(UserResponseSchema);
 
 export type UserListResponse = z.infer<typeof UserListResponseSchema>;
+
+
+// stats
+export const UserStats = z.object({
+  label: z.string(),
+  subLabel: z.string(),
+  value: z.string()
+})
+
+export const UserStatsList = z.array(UserStats)
+
+export type UserStatsResponse = z.infer<typeof UserStats>
+export type UserStatsListResponse = z.infer<typeof UserStatsList>

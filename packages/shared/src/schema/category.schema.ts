@@ -26,12 +26,14 @@ export const categoryFilters = {
 
 export const CreateCategorySchema = z.object({
   name: z.string().min(1, 'Category name is required'),
+  description: z.string().min(1, 'Category description is required')
 });
 
 export type CreateCategoryInput = z.infer<typeof CreateCategorySchema>;
 
 export const UpdateCategorySchema = z.object({
   name: z.string().min(1, 'Category name is required').optional(),
+  description: z.string().min(1, 'Category description is required').optional(),
 });
 
 export type UpdateCategoryInput = z.infer<typeof UpdateCategorySchema>;
@@ -40,9 +42,19 @@ export const CategoryResponseSchema = CreateCategorySchema.extend({
   id: z.uuid(),
 });
 
+export const CategoryWithCountSchema = CategoryResponseSchema.extend({
+  questionCount: z.number().int(),
+})
+
+
+export type CategoryWithCount = z.infer<typeof CategoryWithCountSchema>
+
+
 export const CategoriesReponseSchema = z.array(CategoryResponseSchema);
 
 export const CategoryListResponseSchema = createListResponseSchema(CategoryResponseSchema);
+export const CategoryWithCountListResponseSchema = createListResponseSchema(CategoryWithCountSchema)
 
 export type CategoryResponse = z.infer<typeof CategoryResponseSchema>;
 export type CategoryListResponse = z.infer<typeof CategoryListResponseSchema>;
+export type CategoryWithCountListResponse = z.infer<typeof CategoryWithCountListResponseSchema>
