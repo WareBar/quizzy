@@ -3,13 +3,11 @@ import { Home, Gamepad2, History, User } from "lucide-react";
 import Navigation from "../components/navigation";
 import Footer from "../components/footer";
 import { Button } from "../components/ui/button";
-import { useAuth } from "../context/auth-context";
-import { LogOut } from "lucide-react";
+import UserMenu from "../components/user-menu";
 
 
 
 const AppLayout = () => {
-    const {user, isLoading, logout} = useAuth()
 
     const landingNavigation = [
             { name: "why quizzy", to: "/" },
@@ -31,11 +29,6 @@ const AppLayout = () => {
     const isDashboard = page === "/dashboard" || page.startsWith("/dashboard/")
 
 
-    const handleLogout = () => {
-        logout()
-        navigate("/")
-    }
-
     return (
         <div className="flex min-h-screen flex-col">
 
@@ -52,24 +45,7 @@ const AppLayout = () => {
             <div className="flex gap-2">
                 {
                     isDashboard? (
-                        <div className="flex items-center gap-2">
-                            <p
-                            className="text-sm"
-                            >{!isLoading && user?.email}</p>
-
-                            <Button
-                            variant="ghost"
-                            size="icon"
-                            className="rounded-full text-foreground hover:bg-muted"
-                            onClick={handleLogout}
-                            title="Log out"
-                            aria-label="Log out"
-                            >
-                                <LogOut
-                                 className="size-5"
-                                />
-                            </Button>
-                        </div>
+                        <UserMenu />
                     ):(
                         <div className="flex gap-2 h-10">
                             <Button
