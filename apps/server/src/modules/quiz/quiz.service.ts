@@ -1,6 +1,6 @@
-import { ConflictError, ForbiddenError, NotFoundError } from "../../errors.js";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors.js";
 import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { CreateQuizWithQuestionInput, CreateQuizWithQuestionsSchema, UpdateQuizInput, UpdateQuizSchema } from "@quizzy/shared";
+import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizInput, UpdateQuizSchema, UserResponse, type DifficultyType } from "@quizzy/shared";
 import { SessionService } from "../session/session.service.js";
 import type { ListArgs } from '../../plugins/query-builder.js';
 
@@ -15,6 +15,8 @@ const randomPositions = (count: number) => {
     return positions
 }
 
+
+
 export class QuizService {
     constructor(
         private prisma: PrismaClient,
@@ -28,9 +30,46 @@ export class QuizService {
     }
 
     async create(input: unknown, hostId:string){
-        // parse the input against createquizwithquestion schema
-        const data: CreateQuizWithQuestionInput = CreateQuizWithQuestionsSchema.parse(input)
-        const positions = randomPositions(data.questions.length)
+        const data = CreateQuizByModeSchema.parse(input)
+        // resolve questions BEFORE the transaction to keep it short
+        let questionLinks: Prisma.QuizQuestionCreateWithoutQuizInput[]
+
+        if (data.mode === 'SOLO') {
+
+            if (!data.categoryId) {
+                throw new ValidationError({
+                    categoryId: 'A category is required when creating a solo quiz',
+                })
+            }
+
+            const questions = await this.randomQuestionQuiz(data.categoryId, data.difficulty)
+            // compute the permutation ONCE, otherwise every question can reuse the same position
+            const positions = randomPositions(questions.length)
+
+            questionLinks = questions.map((q, i) => ({
+                position: positions[i],
+                question: { connect: { id: q.id } },
+            }))
+        } else {
+            questionLinks = data.questions.map((item, i) => ({
+                position: i, // or randomPositions
+                question: {
+                    create: {
+                    categoryId: item.categoryId,
+                    questionText: item.questionText,
+                    points: item.points,
+                    choices: {
+                        create: item.choices.map((c) => ({
+                        choiceText: c.choiceText,
+                        isCorrect: c.isCorrect,
+                        explanation: c.explanation,
+                        })),
+                    },
+                    },
+                },
+                }))
+        }
+
     
         try{
             return await this.prisma.$transaction(async (tx)=>{
@@ -41,28 +80,7 @@ export class QuizService {
                         categoryId: data.categoryId,
                         source: data.source,
                         hostId: hostId,
-        
-                        questions: {
-                            create: data.questions.map((item, index) => ({
-                                position: positions[index],
-        
-                                question: {
-                                create: {
-                                    categoryId: item.categoryId,
-                                    questionText: item.questionText,
-                                    points: item.points,
-        
-                                    choices: {
-                                        create: item.choices.map((choice) => ({
-                                            choiceText: choice.choiceText,
-                                            isCorrect: choice.isCorrect,
-                                            explanation: choice.explanation,
-                                        })),
-                                    },
-                                },
-                                },
-                            })),
-                        },
+                        questions: {create: questionLinks}
                     },
                     include: {
                         questions: {
@@ -80,18 +98,23 @@ export class QuizService {
                     },
                 });
 
-
-
                 const session = await this.sessionService.create({
                     ...data,
                     quizId: quiz.id,
                 }, tx)
 
+                // if the quiz mode is SOLO, 
+                // record the host as a participant
+                //join and auto START the session
+                if (data.mode === 'SOLO') {
+                    await this.sessionService.join(session.id, hostId, "", tx) //nickname set to "", will be resetted in client join part
+                    await this.sessionService.start(session.id, hostId, tx)
+                }
+
                 return {
                     quiz,
                     session
                 }
-
             })
         } catch(error){
             throw new ConflictError('FAILED_TO_CREATE_QUIZ',`${error}`)
@@ -123,9 +146,6 @@ export class QuizService {
 
 
     }
-
-
-
     async list(args: ListArgs) {
         const where = args.where as Prisma.QuizWhereInput;
 
@@ -140,6 +160,38 @@ export class QuizService {
         ]);
 
         return { results, total };
+    }
+
+
+    private async randomQuestionQuiz(categoryId: string, difficulty: DifficultyType){
+        const points = DIFFICULTY_POINTS[difficulty]
+        const counts = QUESTION_COUNTS[difficulty]
+
+        // get questions from this category in random and with limit
+        //filtered by category and difficulty points
+        const randomQuestionsId = await this.prisma.$queryRaw<{id:string}[]>`
+        SELECT "id" FROM "questions"
+        WHERE "category_id" = ${categoryId}
+        AND "points" = ${points}
+        ORDER BY RANDOM()
+        LIMIT ${counts}
+        `
+
+        const ids = randomQuestionsId.map((q) => q.id);
+
+        const randomQuestions = await this.prisma.question.findMany({
+            where:{
+                id: {
+                    in: ids
+                },
+            },
+            include:{
+                choices: true
+            }
+        })
+
+        return randomQuestions
+
     }
 
 }

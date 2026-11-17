@@ -2,7 +2,7 @@ import { type FastifyPluginAsync } from 'fastify';
 import { CategoryController } from './category.controller.js';
 import { CategoryService } from './category.service.js';
 import {
-  CategoryListResponseSchema,
+  CategoryWithCountListResponseSchema,
   listCategoryQuery,
 } from '@quizzy/shared';
 
@@ -17,7 +17,7 @@ const categoryRoutes: FastifyPluginAsync = async (fastify) => {
         onRequest:[fastify.authenticate],
         schema:{
           querystring: listCategoryQuery,
-          response:{200: CategoryListResponseSchema},
+          response:{200: CategoryWithCountListResponseSchema},
         },
     }, controller.list
   )

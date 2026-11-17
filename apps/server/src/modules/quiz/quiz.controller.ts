@@ -3,8 +3,8 @@ import {
     quizFilters,
     quizSortable,
     type ListQuizQuery,
-    CreateQuizWithQuestionInput,
-    UpdateQuizInput
+    UpdateQuizInput,
+    CreateQuizByModeInput
 } from "@quizzy/shared"
 import { QuizService } from './quiz.service.js';
 import { CategoryService } from '../category/category.service.js';
@@ -28,7 +28,7 @@ export class QuizController {
     }
 
     create = async (
-        request: FastifyRequest<{Body:CreateQuizWithQuestionInput}>,
+        request: FastifyRequest<{Body:CreateQuizByModeInput}>,
         reply: FastifyReply
     ) => {
         return this.quizService.create(request.body, request.user.id)
