@@ -19,8 +19,8 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
     questionTimers.delete(sessionId);
   };
 
-  fastify.get<{ Params: { joinCode: string } }>(
-    '/ws/session/:joinCode',
+  fastify.get<{ Params: { joinCode: string, sessionMode:string } }>(
+    '/ws/session/:sessionMode/:joinCode',
     {
       websocket: true,
       preValidation: async (request, reply) => {
@@ -42,7 +42,7 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
       },
     },
     async (socket, request) => {
-      const { joinCode } = request.params;
+      const { joinCode, sessionMode } = request.params;
       const userId = request.user.id;
 
       let sessionId: string | undefined;
@@ -116,15 +116,18 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
         try {
           switch (event.type) {
             case 'join': {
-              if (currentClient.role === 'host') {
+              // when mode is LIVE, dont record host participation
+              // when mode is SOLO, record the host participation
+              
+              if (currentClient.role === 'host' && sessionMode === 'LIVE'){
                 currentClient.nickname = event.nickname || 'Host';
-            
                 break;
               }
 
-              const participant = await service.join(currentSessionId, userId, event.nickname);
-              currentClient.participantId = participant.id;
-              currentClient.nickname = participant.nickname;
+              const participant = await service.join(currentSessionId, userId, event.nickname)
+              currentClient.participantId = participant.id
+              currentClient.nickname = participant.nickname
+
 
               // guarantee the joining player sees themselves even if they missed the first snapshot
               send({
@@ -226,9 +229,13 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
           while (queue.length) {
             await handle(queue.shift()!);
           }
-        } finally {
-          processing = false;
+        } 
+        catch(e){
+          console.log('Session Gateway Error', e)
         }
+        finally {
+          processing = false;
+        } 
       };
 
       // attach immediately, before any await, so no frames are lost
@@ -244,10 +251,6 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
         hub.remove(sessionId, client.id);
 
         // stop the countdown only once the last host has left so it doesn't run orphaned
-        if (client.role === 'host' && !hub.clients(sessionId).some((c) => c.role === 'host')) {
-          clearQuestionTimer(sessionId);
-        }
-
         if (client.participantId) {
           hub.broadcast(
             sessionId,

@@ -109,8 +109,9 @@ export class SessionService {
     }
 
     //function to join
-    async join(sessionId: string, userId: string, nickname: string) {
-        return this.prisma.quizParticipant.upsert({
+    // upsert means update a record if it exists, and create otherwise
+    async join(sessionId: string, userId: string, nickname: string, db: Prisma.TransactionClient | PrismaClient = this.prisma) {
+        return await db.quizParticipant.upsert({
             where: { sessionId_userId: { sessionId, userId } },
             update: { nickname },
             create: { sessionId, userId, nickname },
@@ -118,8 +119,8 @@ export class SessionService {
     }
 
     //private helper to assert host permission
-    private async assertHost(sessionId: string, hostId: string) {
-        const session = await this.prisma.quizSession.findUnique({
+    private async assertHost(sessionId: string, hostId: string, db: Prisma.TransactionClient | PrismaClient = this.prisma) {
+        const session = await db.quizSession.findUnique({
             where: { id: sessionId },
             include: { quiz: { select: { hostId: true, _count: { select: { questions: true } } } } },
         });
@@ -140,7 +141,9 @@ export class SessionService {
             where:{id:sessionId},
             include:{
                 quiz:{
-                    include:{questions:true}
+                    include:{
+                        questions:{ orderBy: { position: 'asc' } }
+                    }
                 }
             }
         })
@@ -153,15 +156,15 @@ export class SessionService {
     }
 
     //start function, only host can start
-    async start(sessionId: string, hostId: string) {
-        await this.assertHost(sessionId, hostId);
-        const session = await this.prisma.quizSession.findUnique({
+    async start(sessionId: string, hostId: string, db: Prisma.TransactionClient | PrismaClient = this.prisma) {
+        await this.assertHost(sessionId, hostId, db);
+        const session = await db.quizSession.findUnique({
             where: { id: sessionId },
             include: { quiz: { select: { hostId: true } } },
         });
         if (session.status !== 'LOBBY') throw new ConflictError("SESSION_ALREADY_STARTED", "Session is not in the lobby");
 
-        return this.prisma.quizSession.update({
+        return db.quizSession.update({
             where: { id: sessionId },
             data: {
             status: 'ACTIVE',
@@ -202,8 +205,13 @@ export class SessionService {
     }
 
     async submitAnswer(sessionId: string, participantId: string, questionId: string, choiceId: string) {
+        console.log('SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS')
         await this.assertSessionStatus(sessionId)
         await this.assertIsCurrentQuestion(sessionId, questionId)
+        console.log('11111111111111111111111111111111111111111111111111111111111111111111111111')
+        console.log('SUBMITTED AN ANSWEEEERS')
+        console.log(sessionId)
+        console.log(questionId)
 
         const choice = await this.prisma.choice.findUnique({
             where: { id: choiceId },
@@ -225,12 +233,21 @@ export class SessionService {
 
                 const speedBonus = choice.isCorrect && correctSoFar < 3 ? 3 - correctSoFar : 0;
                 const totalPoints = choice.isCorrect ? choice.question.points + speedBonus : 0;
-
-                return tx.userAnswer.create({
-                    data: { participantId, questionId, choiceId, isCorrect: choice.isCorrect, totalPoints },
-                });
+                console.log('TOTAL POOOOOINTS')
+                console.log(totalPoints)
+                
+                try {
+                    const createdData = await tx.userAnswer.create({
+                        data: { participantId, questionId, choiceId, isCorrect: choice.isCorrect, totalPoints },
+                    });
+                    console.log('RECORDED ANSWERS', createdData);
+                    return createdData
+                } catch (e) {
+                    console.error('CREATE ANSWER FAILED', e);
+                    throw new ConflictError(e);
+                }
             });
-    }
+    }   
 
     // function to get the answers of the participant and the correct answer for review
     // returns participant answers
@@ -258,7 +275,10 @@ export class SessionService {
                                 explanation:true, 
                                 answers: {
                                     where: { participant: { sessionId, ...(isHost? {}:{userId}) } }, // host: everyone, player: only theirs
-                                    select: { participant: { select: { id: true, nickname: true, userId:true } } },
+                                    select: { 
+                                        totalPoints:true,
+                                        participant: { select: { id: true, nickname: true, userId:true } }
+                                     },
                                 },
                             },
                         },
@@ -276,7 +296,7 @@ export class SessionService {
                 choiceText: c.choiceText,
                 isCorrect: c.isCorrect,
                 count: c.answers.length,
-                answeredBy: c.answers.map((a) => a.participant),
+                answeredBy: c.answers.map((a) => ({...a.participant, totalPoints:a.totalPoints})),
             })),
         }));
 
