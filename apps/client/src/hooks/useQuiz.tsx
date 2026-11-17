@@ -2,7 +2,7 @@ import api from "../utils/api";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query"
 
 import type {
-    CreateQuizWithQuestionInput,
+    CreateQuizByModeInput,
     QuizWithSessionResponse,
     UpdateQuizInput,
     QuizResponse
@@ -36,8 +36,8 @@ export function useQuiz({
         enabled: !!quizId
     })
 
-    // create or update mutation
-    const createMutation = useMutation<QuizWithSessionResponse, Error, CreateQuizWithQuestionInput>({
+    // create
+    const createMutation = useMutation<QuizWithSessionResponse, Error, CreateQuizByModeInput>({
         mutationFn: async(payload) => {
             const response = await api.post("/quiz", payload)
             return response.data

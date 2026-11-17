@@ -10,13 +10,18 @@ import { Input } from "../../../components/ui/input"
 import { Choose, type ChooseOption } from "../../../components/choose"
 import { useQuery } from "@tanstack/react-query";
 import { z } from "zod"
-import { CreateQuizWithQuestionsSchema, type CategoryResponse } from "@quizzy/shared"
+import { LiveQuizSchema, type CategoryResponse } from "@quizzy/shared"
 import {
     CreateQuestionSchema,
     type CreateQuestionInput,
     type CreateChoiceInput,
-    type DifficultyType,
     type AiQuizResponse,
+} from "@quizzy/shared"
+import {
+    type DifficultyType,
+    DIFFICULTY_POINTS,
+    difficultyOptions,
+    isDifficulty,
 } from "@quizzy/shared"
 import api from "../../../utils/api"
 import ComponentWrapper from "../../../components/component-wrapper"
@@ -26,23 +31,12 @@ import { useNavigate } from "react-router-dom"
 import { Notebook } from "lucide-react"
 
 
-// Difficulty is not stored on Quiz; it decides Question.points for every question in the quiz.
-type Difficulty = DifficultyType
-
-const DIFFICULTY_POINTS: Record<Difficulty, CreateQuestionInput['points']> = {
-    EASY: 20,
-    MEDIUM: 40,
-    HARD: 60,
-}
-
-const isDifficulty = (value: string): value is Difficulty => value in DIFFICULTY_POINTS
-
 // Mirrors CreateQuizWithSessionSchema (+ difficulty, which maps to question points).
 // source/categoryId are null until the user picks them.
 type QuizFormState = Pick<CreateQuizPayload, 'title'> & {
     source: QuizSource | null
     categoryId: string | null
-    difficulty: Difficulty | null
+    difficulty: DifficultyType | null
     topic: string
     questionCount: number
 }
@@ -67,14 +61,14 @@ type Draft = {
 
 // Final shape sent to the backend = the input of CreateQuizWithSessionSchema
 // (hostId comes from the auth session; question order = array order).
-type CreateQuizPayload = z.input<typeof CreateQuizWithQuestionsSchema>
+type CreateQuizPayload = z.input<typeof LiveQuizSchema>
 type QuizSource = NonNullable<CreateQuizPayload['source']>
 
 //** VALIDATION
 
 const isStep1Valid = (quiz: QuizFormState) => quiz.source !== null
 
-const Step2Schema = CreateQuizWithQuestionsSchema.pick({ title: true, categoryId: true })
+const Step2Schema = LiveQuizSchema.pick({ title: true, categoryId: true })
 
 // Draft question = the question fields the user actually types (points/categoryId are added on submit)
 const QuestionDraftSchema = CreateQuestionSchema
@@ -176,7 +170,7 @@ export const HostPage = () => {
         create, createdData,
         isCreating } = useQuiz({
             onCreateSuccess: (data) => {
-                navigate(`/dashboard/session/${data.session.joinCode}`)
+                navigate(`/dashboard/session/LIVE/${data.session.joinCode}`)
             }
     })
     const { generate, isGenerating } = useGenerateQuiz()
@@ -246,7 +240,7 @@ export const HostPage = () => {
         const payload = buildPayload(quiz, questions)
         if (!payload) return
 
-        const result = CreateQuizWithQuestionsSchema.safeParse(payload)
+        const result = LiveQuizSchema.safeParse(payload)
         if (!result.success) {
             console.error('Quiz validation failed:', result.error.issues)
             return
@@ -391,12 +385,6 @@ export const ChoiceCard = ({
 };
 
 
-
-const difficultyOptions: ChooseOption[] = [
-    { id: "EASY", value: "Easy" },
-    { id: "MEDIUM", value: "Medium" },
-    { id: "HARD", value: "Hard" },
-]
 
 const QuizPage = ({
     quiz,

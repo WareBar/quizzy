@@ -42,7 +42,7 @@ export const router = createBrowserRouter(
             <Route element={<ProtectedRoute/>}>
               <Route path="/dashboard/home" element={<DashboardPage/>}/>
               <Route path="/dashboard/host" element={<HostPage/>}/>
-              <Route path="/dashboard/session/:joinCode?" element={<SessionPage/>}/>
+              <Route path="/dashboard/session/:sessionMode/:joinCode?" element={<SessionPage/>}/>
               <Route path="/dashboard/history" element={<HistoryPage/>}/>
               <Route path="/dashboard/profile" element={<ProfilePage/>}/>
             </Route>

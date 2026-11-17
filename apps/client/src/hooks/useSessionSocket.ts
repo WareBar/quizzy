@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { type RoomSnapshot, type ServerEvent } from '@quizzy/shared';
 import { SessionSocket } from '../lib/session-socket';
 
-export function useSessionSocket(joinCode: string | undefined, nickname?: string) {
+export function useSessionSocket(joinCode: string | undefined, sessionMode:string | undefined,nickname?: string) {
   const socketRef = useRef<SessionSocket | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [lastEvent, setLastEvent] = useState<ServerEvent | null>(null);
@@ -13,6 +13,7 @@ export function useSessionSocket(joinCode: string | undefined, nickname?: string
 
   useEffect(() => {
     if (!joinCode) return;
+    if (!sessionMode) return;
 
     const socket = new SessionSocket();
     socketRef.current = socket;
@@ -56,7 +57,7 @@ export function useSessionSocket(joinCode: string | undefined, nickname?: string
       }
     });
 
-    socket.connect(joinCode)
+    socket.connect(joinCode, sessionMode)
       .then(() => {
         setConnected(true);
         if (nickname) socket.send({ type: 'join', nickname });
@@ -110,6 +111,8 @@ export function useSessionSocket(joinCode: string | undefined, nickname?: string
   const answer = (questionId: string, choiceId: string) => {
     socketRef.current?.send({ type: 'answer', questionId, choiceId })
   }
+
+
 
   return {
     snapshot,

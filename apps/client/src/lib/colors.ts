@@ -1,0 +1,1 @@
+export const podiumColor = ['var(--success)', 'var(--gold)', 'var(--sage)']

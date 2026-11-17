@@ -17,9 +17,9 @@ export class SessionSocket {
   private ws: WebSocket | null = null;
   private handlers = new Set<Handler>();
 
-  connect(joinCode: string) {
+  connect(joinCode: string, sessionMode:string) {
     const token = localStorage.getItem('accessToken') ?? '';
-    const url = `${wsProtocol}://${BACKEND}/ws/session/${joinCode}`;
+    const url = `${wsProtocol}://${BACKEND}/ws/session/${sessionMode}/${joinCode}`;
 
     this.ws = new WebSocket(url, [`bearer.${token}`]);
     this.ws.onmessage = (message) => {
