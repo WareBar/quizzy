@@ -174,7 +174,7 @@ model UserAnswer {
   choice      Choice          @relation(fields: [choiceId], references: [id])
 
   @@unique([participantId, questionId])
-  @@index([questionId])
+  @@index([questionId, participantId, answeredAt])
   @@index([choiceId])
   @@map("user_answers")
 }

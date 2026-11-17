@@ -18,6 +18,12 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
       }
     
   );
+  
+  fastify.get<{Params: {id:string}}>(
+    '/stats',
+    {onRequest:[fastify.authenticate]},
+    controller.stats
+  )
 };
 
 export default userRoutes;
