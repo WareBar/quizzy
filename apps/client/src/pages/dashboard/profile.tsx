@@ -17,6 +17,8 @@ import { Label } from "../../components/ui/label"
 import UpdateUserAvatarDialog from "../../components/update-user-avatar-dialog"
 import { useAuth } from "../../context/auth-context"
 import { cn } from "../../lib/utils"
+import api from "../../utils/api"
+
 
 type PersonalInfo = {
   firstName: string
@@ -59,6 +61,14 @@ const validatePersonalInfo = (values: PersonalInfo): FieldErrors<PersonalInfo> =
 
   return errors
 }
+
+const readFileAsDataUrl = (file: File): Promise<string> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(String(reader.result))
+    reader.onerror = () => reject(new Error("Could not read the selected image"))
+    reader.readAsDataURL(file)
+  })
 
 const validatePasswords = (values: PasswordFields): FieldErrors<PasswordFields> => {
   const errors: FieldErrors<PasswordFields> = {}
@@ -186,7 +196,7 @@ const PasswordField = ({
 }
 
 const ProfilePage = () => {
-  const { user, isLoading } = useAuth()
+  const { user, isLoading, changePassword, fetchUserProfile } = useAuth()
 
   if (isLoading || !user) return null
     const name = user.username || user.email
@@ -214,6 +224,8 @@ const ProfilePage = () => {
   const [passwordErrors, setPasswordErrors] = useState<FieldErrors<PasswordFields>>({})
   const [editingPassword, setEditingPassword] = useState(false)
   const [avatarDialogOpen, setAvatarDialogOpen] = useState(false)
+  const [avatarError, setAvatarError] = useState("")
+  const [avatarSubmitting, setAvatarSubmitting] = useState(false)
 
   const startEditingPersonal = () => {
     setPersonalDraft(personalInfo)
@@ -232,7 +244,7 @@ const ProfilePage = () => {
     setPersonalErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  const handlePersonalSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handlePersonalSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const errors = validatePersonalInfo(personalDraft)
     setPersonalErrors(errors)
@@ -241,6 +253,17 @@ const ProfilePage = () => {
     setPersonalInfo(personalDraft)
     setEditingPersonal(false)
     // TODO: send personalInfo to the update-profile API when it is available.
+    try {
+      const result = await api.patch("/users", {
+        "firstName":personalDraft.firstName,
+        "lastName": personalDraft.lastName,
+        "email":personalDraft.email
+      })
+      console.log(result)
+    } catch (e) {
+      console.log(e)
+    }
+
   }
 
   const startEditingPassword = () => {
@@ -260,7 +283,7 @@ const ProfilePage = () => {
     setPasswordErrors((current) => ({ ...current, [field]: undefined }))
   }
 
-  const handlePasswordSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handlePasswordSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     const errors = validatePasswords(passwordDraft)
     setPasswordErrors(errors)
@@ -270,13 +293,32 @@ const ProfilePage = () => {
     setPasswordDraft(emptyPasswords)
     setPasswordErrors({})
     setEditingPassword(false)
-    // TODO: send passwordDraft to the change-password API when it is available.
+
+    changePassword({
+      "currentPassword":passwordDraft.currentPassword,
+      "confirmPassword":passwordDraft.confirmPassword,
+      "newPassword":passwordDraft.newPassword
+    })
+
   }
 
-  const handleAvatarSubmit = (value: File | string) => {
-    console.log(typeof value === "string" ? value : URL.createObjectURL(value))
-    // TODO: upload the selected avatar file or save the image link when the endpoint is available.
-    setAvatarDialogOpen(false)
+  const handleAvatarSubmit = async (value: File | string) => {
+    setAvatarError("")
+    setAvatarSubmitting(true)
+    try {
+      const body =
+        typeof value === "string"
+          ? { avatar: value, avatarFileType: "link" as const }
+          : { avatar: await readFileAsDataUrl(value), avatarFileType: "file" as const }
+      await api.patch("/users", body)
+      await fetchUserProfile()
+      setAvatarDialogOpen(false)
+    } catch (e) {
+      console.log(e)
+      setAvatarError("Could not update your avatar. Please try again.")
+    } finally {
+      setAvatarSubmitting(false)
+    }
   }
 
   return (
@@ -468,8 +510,13 @@ const ProfilePage = () => {
 
         <UpdateUserAvatarDialog
           open={avatarDialogOpen}
-          onOpenChange={setAvatarDialogOpen}
+          onOpenChange={(open) => {
+            setAvatarDialogOpen(open)
+            if (!open) setAvatarError("")
+          }}
           onSubmit={handleAvatarSubmit}
+          submitError={avatarError}
+          isSubmitting={avatarSubmitting}
         />
     </div>
   )
