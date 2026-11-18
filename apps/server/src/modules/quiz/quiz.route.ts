@@ -11,7 +11,8 @@ import {
     GenerateQuizSchema,
     AiQuizResponseSchema,
     listQuizQuery,
-    CreateQuizByModeSchema
+    CreateQuizByModeSchema,
+    QuizListWithMetaDataSchema
 } from '@quizzy/shared';
 import { SessionService } from '../session/session.service.js';
 import { idParams } from '@quizzy/shared';
@@ -40,7 +41,7 @@ const quizRoutes: FastifyPluginAsync = async (fastify) => {
             onRequest:[fastify.authenticate],
             schema:{
                 querystring: listQuizQuery,
-                response:{200: QuizListResponseSchema}
+                response:{200: QuizListWithMetaDataSchema}
             }
         }, controller.list
     )
@@ -76,7 +77,7 @@ const quizRoutes: FastifyPluginAsync = async (fastify) => {
                 params: idParams,
                 body: UpdateQuizSchema,
                 response: {
-                    200: QuizListResponseSchema
+                    200: QuizResponseSchema
                 }
             }
         }, controller.update

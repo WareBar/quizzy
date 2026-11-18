@@ -35,7 +35,6 @@ export class CategoryService {
             questionCount: _count.questions,
         }))
 
-
         return { results, total };
     }
 

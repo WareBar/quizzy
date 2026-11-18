@@ -27,6 +27,7 @@ export class QuizService {
     async findBy(id:string){
         const quiz = await this.prisma.quiz.findUnique({where:{id}})
         if (!quiz) throw new NotFoundError("QUIZ_NOT_FOUND", `Quiz with an ID of ${id} not found`)
+        return quiz;
     }
 
     async create(input: unknown, hostId:string){
@@ -143,21 +144,38 @@ export class QuizService {
             where: { id },
             data,
         })
-
-
     }
+
+
     async list(args: ListArgs) {
         const where = args.where as Prisma.QuizWhereInput;
 
-        const [results, total] = await Promise.all([
+        const [data, total] = await Promise.all([
             this.prisma.quiz.findMany({
                 where,
+                include:{
+                    _count:{
+                        select:{
+                            questions:true,
+                            sessions:true
+                        }
+                    },
+                    category:{
+                        select:{id:true, name:true}
+                    }
+                },
                 orderBy: args.orderBy as Prisma.QuizOrderByWithRelationInput,
                 take: args.take,
                 skip: args.skip,
             }),
             this.prisma.quiz.count({ where }),
         ]);
+
+        const results = data.map(({_count, ...quiz}) => ({
+            ...quiz,
+            questionCount: _count.questions,
+            sessionCount: _count.sessions
+        }))
 
         return { results, total };
     }
