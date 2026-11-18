@@ -5,9 +5,6 @@ import PageLoader from "../components/loading";
 const ProtectedRoute = () => {
   const { user, isLoading } = useAuth();
 
-  console.log("user")
-  console.log(user)
-
   // Optional: while checking auth
   if (isLoading) return (  
     <div className="flex items-center justify-center min-h-screen">

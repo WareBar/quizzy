@@ -4,6 +4,8 @@ import {
     type LeaderboardList,
     type PointsActivityResponse,
     type PointsActivityType,
+    type QuizListWithMetaData,
+    type QuizWithMetaData,
     type UserStatsListResponse,
 } from "@quizzy/shared"
 import { PageHeading } from "../../components/ui/heading"
@@ -13,6 +15,7 @@ import { useAuth } from "../../context/auth-context"
 import ComponentWrapper from "../../components/component-wrapper"
 import KpiCard from "../../components/kpi-card"
 import CategoryCard from "../../components/category-card"
+import QuizCard from "../../components/quiz-card"
 import PointsActivity from "../../components/charts/points-activity"
 import type { IconName } from "../../components/icon"
 import { useState } from "react"
@@ -22,6 +25,7 @@ import DifficultyDialogs from "../../components/difficulty-dialog"
 import { useQuiz } from "../../hooks/useQuiz"
 import { useNavigate } from "react-router-dom"
 import LeaderboardSection from "../../components/leaderboard"
+
 
 
 
@@ -60,15 +64,25 @@ const DashboardPage = () => {
         return result.data as LeaderboardList
     }
 
+    const fetchHostedQuizzes = async () => {
+        const result = await api.get(`/quiz`,{
+            params: {
+                hostId:user?.id,
+                page_size:4
+            }
+        })
+        return result.data as QuizListWithMetaData
+    }
+
     const results = useQueries({
         queries:[
             {
-                queryKey:[user],
+                queryKey:[user?.id],
                 queryFn: fetchUserStats,
                 enabled: !!user
             },
             {
-                queryKey:['points-activity', pointsActivityType],
+                queryKey:['points-activity', pointsActivityType, user?.id],
                 queryFn: fetchUserPointActivity,
                 enabled: !!user
             },
@@ -76,11 +90,17 @@ const DashboardPage = () => {
                 queryKey: ['weekly-leaderboards'],
                 queryFn: fetchWeeklyLeaderboards,
                 enabled: !!user
+            },
+            {
+                queryKey: ['hosted-quizzes', user?.id],
+                queryFn: fetchHostedQuizzes,
+                enabled: !!user
+
             }
         ]
     })
 
-    const [stats, pointsActivity, leaderboard] = results;
+    const [stats, pointsActivity, leaderboard, hostedQuizzes] = results;
 
     return (
         <div
@@ -109,7 +129,7 @@ const DashboardPage = () => {
                     </ComponentWrapper>
                 </div>
 
-                <div className="col-span-3">
+                <div className="md:col-span-3 col-span-4">
 
                     <ComponentWrapper
                     data={pointsActivity.data}
@@ -129,7 +149,7 @@ const DashboardPage = () => {
 
                 </div>
 
-                <div className="col-span-1">
+                <div className="md:col-span-1 col-span-4">
 
                     <ComponentWrapper
                     data={leaderboard.data}
@@ -156,6 +176,22 @@ const DashboardPage = () => {
                 </div>
 
 
+                <div className="col-span-4">
+                    <ComponentWrapper
+                    data={hostedQuizzes.data}
+                    isLoading={hostedQuizzes.isLoading}
+                    error={hostedQuizzes.error}
+                    >
+                        {
+                            hostedQuizzes.data && 
+                            <HostedQuizzes
+                            quizzes={hostedQuizzes.data.results}
+                            />
+                        }
+                    </ComponentWrapper>
+                </div>
+
+
             </div>
 
             
@@ -172,7 +208,7 @@ const UserStats = ({data}:{data:UserStatsListResponse}) => {
 
     return (
         <section
-        className="kpi-grid"
+        className="grid md:grid-cols-3 grid-cols-1 gap-5"
         >
             {
                 data.map((kpi, index)=>{
@@ -259,8 +295,7 @@ const CategoryList = ({size}:{size:number}) => {
                     </Button>
                 </div>
 
-                <div className="grid grid-cols-3 gap-3">
-
+                <div className="grid md:grid-cols-3 grid-cols-2 gap-3">
 
                     <ComponentWrapper
                     data={data}
@@ -303,6 +338,51 @@ const CategoryList = ({size}:{size:number}) => {
                 }
 
             </section>
+    )
+}
+
+const hostedTones = ['sage', 'lavender', 'peach'] as const
+
+const HostedQuizzes = ({quizzes}:{quizzes: QuizWithMetaData[]}) => {
+    const navigate = useNavigate()
+
+    return (
+        <section
+        className="hosted-section"
+        >
+
+            <div className="section-heading">
+                <div>
+                    <span className="eyebrow">QUIZZES</span>
+                    <h2 className="heading">Recent Hosted Quizzes</h2>
+                </div>
+
+                <Button
+                variant={'link'}
+                className="font-bold"
+                onClick={()=>navigate("/dashboard/hosted-quiz")}
+                >
+                    Browse all
+                    <ArrowRight/>
+                </Button>
+            </div>
+
+            <div className="hosted-list">
+
+                {
+                    quizzes.map((quiz, index) => (
+                        <QuizCard
+                        key={quiz.id}
+                        quiz={quiz}
+                        tone={hostedTones[index % hostedTones.length]}
+                        />
+                    ))
+                }
+
+            </div>
+
+
+        </section>
     )
 }
 

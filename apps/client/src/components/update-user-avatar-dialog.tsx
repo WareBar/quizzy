@@ -161,7 +161,7 @@ const UpdateUserAvatarDialog = ({
           </p>
         </div>
 
-        <div className="flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border-2 border-border bg-muted">
+        <div className="flex aspect-4/3 w-full items-center justify-center overflow-hidden rounded-xl border-2 border-border bg-muted">
           {previewSrc ? (
             <img
               src={previewSrc}

@@ -19,6 +19,7 @@ import GuestRoute from "./guest-route";
 import { createBrowserRouter, createRoutesFromElements, Route } from "react-router-dom";
 import AppLayout from "../layouts/AppLayout";
 import ProtectedRoute from "./private-route";
+import HostedQuizzesPage from "../pages/dashboard/quiz/hosted-quizzes";
 
 
 export const router = createBrowserRouter(
@@ -45,6 +46,9 @@ export const router = createBrowserRouter(
               <Route path="/dashboard/session/:sessionMode/:joinCode?" element={<SessionPage/>}/>
               <Route path="/dashboard/history" element={<HistoryPage/>}/>
               <Route path="/dashboard/profile" element={<ProfilePage/>}/>
+
+              {/* hosted quiz list */}
+              <Route path="/dashboard/hosted-quiz" element={<HostedQuizzesPage/>}/>
             </Route>
 
       </Route>

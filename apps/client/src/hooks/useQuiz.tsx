@@ -44,7 +44,7 @@ export function useQuiz({
         },
 
         onSuccess: (data) => {
-            queryClient.invalidateQueries({ queryKey: ["quizzes"] })
+            queryClient.invalidateQueries({ queryKey: ["hosted-quizzes"] })
             console.log("Quiz created successfully", "Yohoo, let's go and spread awesomeness")
             onCreateSuccess?.(data)
         },
@@ -61,7 +61,7 @@ export function useQuiz({
         },
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["quiz-details", data.id] })
-            queryClient.invalidateQueries({ queryKey: ["quizzes"] })
+            queryClient.invalidateQueries({ queryKey: ["hosted-quizzes"] })
             console.log("Quiz updated successfully", "Changes saved")
             onUpdateSuccess?.(data)
         },
