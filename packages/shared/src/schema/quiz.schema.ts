@@ -89,13 +89,21 @@ export const UpdateQuizSchema = z.object({
 export type UpdateQuizInput = z.infer<typeof UpdateQuizSchema>;
 
 
-export const QuizResponseSchema = CreateQuizSchema.extend({
+export const QuizResponseSchema = CreateQuizSchema.omit({ categoryId: true }).extend({
   id: z.uuid(),
   createdAt: z.coerce.date(),
   host: UserResponseSchema.optional(),
-  category: CategoryResponseSchema.nullable().optional(),
+  category: CategoryResponseSchema.pick({ id: true, name: true }).nullable().optional(),
   questions: z.array(QuizQuestionResponseSchema).optional(),
 });
+
+
+export const QuizWithMetaDataSchema = QuizResponseSchema.extend({
+  questionCount: z.number().int(),
+  sessionCount: z.number().int()
+})
+
+export type QuizWithMetaData = z.infer<typeof QuizWithMetaDataSchema>
 
 
 export type QuizResponse = z.infer<typeof QuizResponseSchema>;
@@ -103,5 +111,8 @@ export type QuizResponse = z.infer<typeof QuizResponseSchema>;
 export const QuizzesResponseSchema = z.array(QuizResponseSchema);
 
 export const QuizListResponseSchema = createListResponseSchema(QuizResponseSchema);
+export const QuizListWithMetaDataSchema = createListResponseSchema(QuizWithMetaDataSchema)
+
+export type QuizListWithMetaData = z.infer<typeof QuizListWithMetaDataSchema>
 
 export type QuizListResponse = z.infer<typeof QuizListResponseSchema>;
