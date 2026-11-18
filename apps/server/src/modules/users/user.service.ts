@@ -1,9 +1,18 @@
-import { NotFoundError } from '../../errors.js';
+import { ChangePasswordInput, ChangePasswordSchema, UpdateUserInput, UpdateUserSchema } from '@quizzy/shared';
+import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../../errors.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
+import type { UploadedFile, UploadResult } from '../../plugins/file-upload.js';
 import { toUserResponse } from './user.mapper.js';
+import bcrypt from 'bcryptjs';
+
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
+const avatarDataUriPattern = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
 
 export class UserService {
-  constructor(private prisma: PrismaClient) {}
+  constructor(
+    private prisma: PrismaClient,
+    private uploadAvatar: (file: UploadedFile) => Promise<UploadResult>,
+  ) {}
 
 
   async findById(id: string) {
@@ -15,6 +24,54 @@ export class UserService {
 
   list() {
     return this.prisma.user.findMany({ orderBy: { createdAt: 'desc' } });
+  }
+
+  async update(userId:string, input:unknown){
+    const user = await this.findById(userId)
+
+    const data: UpdateUserInput = UpdateUserSchema.parse(input)
+
+    if (data.avatar && (data.avatarFileType ?? 'link') === 'file') {
+      data.avatar = await this.resolveAvatar(user.id, data.avatar)
+    }
+
+    const { avatarFileType, ...updateData } = data
+
+    return await this.prisma.user.update({
+      where: {id:user.id},
+      data: updateData
+    })
+
+  }
+
+  private async resolveAvatar(userId: string, avatar: string): Promise<string> {
+    const match = avatarDataUriPattern.exec(avatar)
+    if (!match) {
+      throw new BadRequestError('AVATAR_INVALID', 'Avatar must be a base64 data URI image')
+    }
+
+    const mimetype = match[1].toLowerCase()
+    const buffer = Buffer.from(match[2].replace(/\s/g, ''), 'base64')
+
+    if (buffer.length === 0) {
+      throw new BadRequestError('AVATAR_INVALID', 'Avatar image is empty')
+    }
+
+    if (buffer.length > AVATAR_MAX_BYTES) {
+      throw new BadRequestError('AVATAR_TOO_LARGE', 'Avatar must be 5 MB or smaller')
+    }
+
+    const subtype = mimetype.split('/')[1] ?? 'png'
+    const ext = subtype.replace('+xml', '').replace(/[^a-z0-9]/g, '') || 'png'
+
+    const result = await this.uploadAvatar({
+      originalname: `avatar-${userId}.${ext}`,
+      mimetype,
+      size: buffer.length,
+      buffer,
+    })
+
+    return result.url
   }
 
   // get users stats
@@ -66,6 +123,40 @@ export class UserService {
 
     return data
 
+
+  }
+
+  async changePassword(userId:string, input:unknown){
+    const data: ChangePasswordInput = ChangePasswordSchema.parse(input)
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: {password:true}
+    })
+
+    if (!user){
+      throw new NotFoundError("USER_NOT_FOUND","User not found")
+    }
+
+    const valid = await bcrypt.compare(data.currentPassword, user.password)
+    if (!valid){
+      throw new UnauthorizedError("INVALID_CREDENTIALS","Current password doesnt match")
+    }
+
+    if (data.newPassword !== data.confirmPassword){
+      throw new ConflictError("PASSWORD_DOESNT_MATCH","New and Confirm password doesnt match")
+    }
+
+    const hashedNewPassword = await bcrypt.hash(data.confirmPassword, 10);
+    await this.prisma.user.update({
+      where: {id:userId},
+      data: {password: hashedNewPassword}
+    })
+
+    return {
+      "message":"Changed Password Successfully"
+    }
+    
 
   }
 

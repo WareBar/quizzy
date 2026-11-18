@@ -16,6 +16,7 @@ export class AuthController {
   };
 
 
+  
   login = async (
     request: FastifyRequest<{ Body: AuthLoginInput }>,
     reply: FastifyReply

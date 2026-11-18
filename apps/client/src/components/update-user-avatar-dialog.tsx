@@ -13,10 +13,12 @@ type AvatarSource = "upload" | "link"
 type UpdateUserAvatarDialogProps = {
   open?: boolean
   onOpenChange: (open: boolean) => void
-  onSubmit: (value: File | string) => void
+  onSubmit: (value: File | string) => void | Promise<void>
+  submitError?: string
+  isSubmitting?: boolean
 }
 
-const MAX_FILE_SIZE = 2 * 1024 * 1024
+const MAX_FILE_SIZE = 5 * 1024 * 1024
 const ALLOWED_IMAGE_TYPES = ["image/png", "image/jpeg", "image/gif"]
 const ALLOWED_IMAGE_PATTERN = /\.(png|jpe?g|gif)$/i
 
@@ -46,6 +48,8 @@ const UpdateUserAvatarDialog = ({
   open = false,
   onOpenChange,
   onSubmit,
+  submitError,
+  isSubmitting = false,
 }: UpdateUserAvatarDialogProps) => {
   const { user } = useAuth()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -130,6 +134,7 @@ const UpdateUserAvatarDialog = ({
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
+    if (isSubmitting) return
 
     if (source === "upload") {
       if (!selectedFile) return
@@ -235,18 +240,18 @@ const UpdateUserAvatarDialog = ({
           </TabsContent>
         </Tabs>
 
-        {error && (
+        {(error || submitError) && (
           <p id="avatar-error" role="alert" className="text-sm font-medium text-destructive">
-            {error}
+            {error || submitError}
           </p>
         )}
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-          <Button type="button" variant="ghost" onClick={() => onOpenChange(false)}>
+          <Button type="button" variant="ghost" disabled={isSubmitting} onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" disabled={!canSubmit}>
-            Save
+          <Button type="submit" disabled={!canSubmit || isSubmitting}>
+            {isSubmitting ? "Saving..." : "Save"}
           </Button>
         </div>
       </form>

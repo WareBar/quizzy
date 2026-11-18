@@ -8,7 +8,7 @@ import {
 } from "react";
 import axios from 'axios'
 
-import { type CreateUserInput, type UserResponse } from "@quizzy/shared";
+import { type ChangePasswordInput, type CreateUserInput, type UserResponse } from "@quizzy/shared";
 
 
 // the backend url
@@ -34,7 +34,8 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<{ success: boolean; error?: any }>;
   loginWithGoogle: (token: string) => Promise<{ success: boolean; user?: UserResponse; error?: any }>;
   logout: () => void;
-  register: (userData: any) => Promise<{ success: boolean; message?: string; error?: any }>;
+  register: (userData: CreateUserInput) => Promise<{ success: boolean; message?: string; error?: any }>;
+  changePassword: (passwords: ChangePasswordInput) => Promise<{ success: boolean; message?: string; error?: any }>;
   fetchUserProfile: () => Promise<void>;
 }
 
@@ -218,6 +219,32 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         }
     };
 
+    // change password
+    const changePassword = async (passwords: ChangePasswordInput) => {
+        const accessToken = localStorage.getItem("accessToken");
+        console.log('accessToken')
+        if (!accessToken) return
+
+        try {
+            const response = await axios.post(`${API_URL}/users/me/changePassword`, passwords, {
+                headers:{
+                    Authorization: `Bearer ${accessToken}`
+                }
+            })
+            console.log(response)
+            return {
+                success:true,
+                message: response.data.detail || "Change password successful",
+            }
+        } catch (error){
+            console.error("Changing password failed:", error.response?.data || error.message)
+            return {
+                success: false,
+                error: error.response?.data || { detail: "An unexpected error occurred." },
+            };
+        } 
+    }
+
 
 
     // collecting the functions for external use
@@ -228,6 +255,7 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         login,
         logout,
         register,
+        changePassword,
         fetchUserProfile,
         loginWithGoogle
     };

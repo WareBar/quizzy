@@ -83,6 +83,14 @@ export class UnprocessableEntityError extends AppError {
     }
 }
 
+// ---------- 5xx: server errors ----------
+
+export class InternalServerError extends AppError {
+    constructor(code = 'INTERNAL_SERVER_ERROR', detail = 'Something went wrong') {
+        super(500, code, detail)
+    }
+}
+
 export class ValidationError extends UnprocessableEntityError {
     constructor(
         fields: Record<string, string | string[]>, // e.g. { email: 'Invalid email' }
