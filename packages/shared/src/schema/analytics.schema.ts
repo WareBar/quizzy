@@ -70,3 +70,24 @@ export type CategoriesAnsweredItem = z.infer<
 export type CategoriesAnsweredResponse = z.infer<
   typeof CategoriesAnsweredResponseSchema
 >;
+
+
+export const AnswersGroupByCategorySchema = z.object({
+  categoryName:z.string(),
+  averageScore: z.number().int().min(0).max(100),
+  sessions:z.array(
+    z.object({
+      sessionId:z.string(),
+      quizSessionMode: z.string(), 
+      joinedAt: z.iso.datetime(),
+      correctAnswer: z.number(),
+      totalQuestions: z.number()
+    })
+  )
+})
+
+export type AnswersGroupByCategory = z.infer<typeof AnswersGroupByCategorySchema>
+
+export const AnswersGroupByCategoryListSchema = z.array(AnswersGroupByCategorySchema);
+
+export type AnswersGroupByCategoryList = z.infer<typeof AnswersGroupByCategoryListSchema>;
