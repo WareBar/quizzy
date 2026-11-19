@@ -208,6 +208,13 @@ export class QuizService {
             }
         })
 
+        if (randomQuestions.length < 1){
+            throw new ConflictError(
+                "NO_QUESTION",
+                "No Question was randomized, possible issue on filter"
+            )
+        }
+
         return randomQuestions
 
     }

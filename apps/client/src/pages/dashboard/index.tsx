@@ -66,7 +66,7 @@ const DashboardPage = () => {
         return result.data as LeaderboardList
     }
 
-    const fetchHostedQuizzes = async () => {
+    const fetchCreatedQuizzes = async () => {
         const result = await api.get(`/quiz`,{
             params: {
                 hostId:user?.id,
@@ -94,14 +94,14 @@ const DashboardPage = () => {
             },
             {
                 queryKey: ['hosted-quizzes', user?.id],
-                queryFn: fetchHostedQuizzes,
+                queryFn: fetchCreatedQuizzes,
                 enabled: !!user
 
             }
         ]
     })
 
-    const [stats, pointsActivity, leaderboard, hostedQuizzes] = results;
+    const [stats, pointsActivity, leaderboard, createdQuizzes] = results;
 
     return (
         <div
@@ -179,14 +179,14 @@ const DashboardPage = () => {
 
                 <div className="col-span-4">
                     <ComponentWrapper
-                    data={hostedQuizzes.data}
-                    isLoading={hostedQuizzes.isLoading}
-                    error={hostedQuizzes.error}
+                    data={createdQuizzes.data}
+                    isLoading={createdQuizzes.isLoading}
+                    error={createdQuizzes.error}
                     >
                         {
-                            hostedQuizzes.data && 
-                            <HostedQuizzes
-                            quizzes={hostedQuizzes.data.results}
+                            createdQuizzes.data && 
+                            <CreatedQuizzes
+                            quizzes={createdQuizzes.data.results}
                             />
                         }
                     </ComponentWrapper>
@@ -369,7 +369,7 @@ const CategoryList = ({size}:{size:number}) => {
 
 const hostedTones = ['sage', 'lavender', 'peach'] as const
 
-const HostedQuizzes = ({quizzes}:{quizzes: QuizWithMetaData[]}) => {
+const CreatedQuizzes = ({quizzes}:{quizzes: QuizWithMetaData[]}) => {
     const navigate = useNavigate()
 
     return (
@@ -380,7 +380,7 @@ const HostedQuizzes = ({quizzes}:{quizzes: QuizWithMetaData[]}) => {
             <div className="section-heading">
                 <div>
                     <span className="eyebrow">QUIZZES</span>
-                    <h2 className="heading">Recent Hosted Quizzes</h2>
+                    <h2 className="heading">Recently Created Quizzes</h2>
                 </div>
 
                 <Button

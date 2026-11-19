@@ -98,7 +98,6 @@ const HistoryPage = () => {
           </div>
 
           <div className="col-span-4">
-
             <ComponentWrapper
             data={answersGrouped.data}
             isLoading={answersGrouped.isLoading}
