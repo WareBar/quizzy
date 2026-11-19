@@ -205,10 +205,10 @@ Generated content is a draft, not a final result. The host is always the editor 
 - [x] Frontend shell: landing page, auth, dashboard, and profile
 - [x] Manual quiz creation with the question builder
 - [x] AI quiz generation wired into the host review flow
-- [ ] Solo play flow
+- [x] Solo play flow
 - [x] Live sessions with join codes and real-time updates
 - [x] Per-session leaderboards and top-3 speed bonus
-- [ ] Daily streaks and a weekly global leaderboard
+- [x] Weekly global leaderboard
 - [x] Guest players (join with just a code and nickname)
 
 ---
