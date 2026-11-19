@@ -3,9 +3,10 @@ import { LogOut, UserRound } from "lucide-react"
 import { useNavigate } from "react-router-dom"
 import { useAuth } from "../context/auth-context"
 import { cn } from "../lib/utils"
-
+import { useToast } from "../hooks/useToast"
 const UserMenu = ({ className }: { className?: string }) => {
   const { user, isLoading, logout } = useAuth()
+  const {toast} = useToast()
   const navigate = useNavigate()
 
   if (isLoading || !user) return null
@@ -20,6 +21,7 @@ const UserMenu = ({ className }: { className?: string }) => {
 
   const handleLogout = () => {
     logout()
+    toast.info("Logged out", "See you soon, quizzier!")
     navigate("/")
   }
 
@@ -28,7 +30,7 @@ const UserMenu = ({ className }: { className?: string }) => {
       <Menu.Trigger
         aria-label="Open account menu"
         className={cn(
-          "flex size-10 items-center justify-center rounded-full border border-border/60 bg-background/60 p-1 transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-[popup-open]:bg-muted",
+          "flex size-10 items-center justify-center rounded-full border border-border/60 bg-background/60 p-1 transition-colors outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 data-popup-open:bg-muted",
           className
         )}
       >

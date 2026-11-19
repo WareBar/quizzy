@@ -10,6 +10,8 @@ import axios from 'axios'
 
 import { type ChangePasswordInput, type CreateUserInput, type UserResponse } from "@quizzy/shared";
 
+import { getApiError, type ApiErrorResponse } from "../lib/api-error";
+
 
 // the backend url
 const backendUrl = import.meta.env.VITE_BACKEND_URL
@@ -31,12 +33,13 @@ interface AuthContextType {
   isAuthenticated: boolean;
   user: UserResponse | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: any }>;
-  loginWithGoogle: (token: string) => Promise<{ success: boolean; user?: UserResponse; error?: any }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: UserResponse; error?: ApiErrorResponse }>;
+  loginWithGoogle: (token: string) => Promise<{ success: boolean; user?: UserResponse; error?: ApiErrorResponse }>;
   logout: () => void;
-  register: (userData: CreateUserInput) => Promise<{ success: boolean; message?: string; error?: any }>;
-  changePassword: (passwords: ChangePasswordInput) => Promise<{ success: boolean; message?: string; error?: any }>;
+  register: (userData: CreateUserInput) => Promise<{ success: boolean; message?: string; error?: ApiErrorResponse }>;
+  changePassword: (passwords: ChangePasswordInput) => Promise<{ success: boolean; message?: string; error?: ApiErrorResponse }>;
   fetchUserProfile: () => Promise<void>;
+  refreshAccessToken: () => Promise<boolean>;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null)
@@ -53,7 +56,6 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
     const [isAuthenticated, setIsAuthenticated] = useState(false)
     const [user, setUser] = useState<UserResponse | null>(null)
     const [isLoading, setIsLoading] = useState(true)
-
     // function to embed the tokens into local storage
     const setTokens = (accessToken: string, refreshToken: string) => {
         localStorage.setItem("accessToken", accessToken);
@@ -120,11 +122,12 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         await fetchUserProfile();
         return true;
         } catch (error) {
-            console.error("Failed to refresh token:", error);
+            const apiError = getApiError(error);
+            console.error("Failed to refresh token:", apiError);
             clearTokens();
             return false;
         }
-    }, []);
+    }, [fetchUserProfile]);
 
 
 
@@ -152,17 +155,18 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         username,
         password,
         });
-        console.log(response)
+        
         //change when the refresh token is implemented
         setTokens(response.data.token, response.data.token);
         await fetchUserProfile();
         // return { success: true };
         return { success: true, user: JSON.parse(localStorage.getItem("user") || "{}") }; // or return from fetchUserProfile
     } catch (error) {
-        console.error("Login failed:", error.response?.data || error.message);
+        const apiError = getApiError(error);
+        console.error("Login failed:", apiError);
         return {
         success: false,
-        error: error.response?.data || { detail: error },
+        error: apiError,
         };
     }
     };
@@ -184,10 +188,11 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
 
         return { success: true, user };
     } catch (error) {
-        console.error("Google login failed:", error.response?.data || error.message);
+        const apiError = getApiError(error, "Google login failed.");
+        console.error("Google login failed:", apiError);
         return {
         success: false,
-        error: error.response?.data || { detail: "Google login failed." },
+        error: apiError,
         };
     }
     };
@@ -211,10 +216,11 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
             message: response.data.detail || "Registration successful. You can now log in.",
         };
         } catch (error) {
-        console.error("Registration failed:", error.response?.data || error.message);
+        const apiError = getApiError(error);
+        console.error("Registration failed:", apiError);
         return {
             success: false,
-            error: error.response?.data || { detail: "An unexpected error occurred." },
+            error: apiError,
         };
         }
     };
@@ -223,7 +229,12 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
     const changePassword = async (passwords: ChangePasswordInput) => {
         const accessToken = localStorage.getItem("accessToken");
         console.log('accessToken')
-        if (!accessToken) return
+        if (!accessToken) {
+            return {
+                success: false,
+                error: { code: "UNAUTHORIZED", detail: "You must be logged in to change your password." },
+            };
+        }
 
         try {
             const response = await axios.post(`${API_URL}/users/me/changePassword`, passwords, {
@@ -234,15 +245,16 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
             console.log(response)
             return {
                 success:true,
-                message: response.data.detail || "Change password successful",
+                message: response.data.message || "Change password successful",
             }
         } catch (error){
-            console.error("Changing password failed:", error.response?.data || error.message)
+            const apiError = getApiError(error);
+            console.error("Changing password failed:", apiError)
             return {
                 success: false,
-                error: error.response?.data || { detail: "An unexpected error occurred." },
+                error: apiError,
             };
-        } 
+        }
     }
 
 
@@ -257,6 +269,7 @@ export const AuthProvider = ({children}:AuthProviderProps) => {
         register,
         changePassword,
         fetchUserProfile,
+        refreshAccessToken,
         loginWithGoogle
     };
 

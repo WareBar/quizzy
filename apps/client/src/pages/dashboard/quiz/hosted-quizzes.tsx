@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query"
 import { usePagination } from "../../../hooks/usePagination"
 import ComponentWrapper from "../../../components/component-wrapper"
 import Pagination from "../../../components/pagination"
-import QuizCard from "../../../components/quiz-card"
+import QuizCardBox from "../../../components/quiz-card-box"
 import { PageHeading } from "../../../components/ui/heading"
 
 const hostedTones = ['sage', 'lavender', 'peach'] as const
@@ -49,11 +49,11 @@ const HostedQuizzesPage = () => {
             error={error}
             >
 
-                <div className="flex flex-col gap-5">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
 
                     {
                         data?.results.map((quiz, index) => (
-                            <QuizCard
+                            <QuizCardBox
                             key={quiz.id}
                             quiz={quiz}
                             tone={hostedTones[index % hostedTones.length]}

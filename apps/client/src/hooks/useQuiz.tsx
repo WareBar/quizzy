@@ -1,5 +1,7 @@
 import api from "../utils/api";
 import { useMutation, useQueryClient, useQuery } from "@tanstack/react-query"
+import { useToast } from "./useToast";
+import { getApiError } from "../lib/api-error";
 
 import type {
     CreateQuizByModeInput,
@@ -24,6 +26,7 @@ export function useQuiz({
     onUpdateSuccess
 }: UseQuizOptions){
     const queryClient = useQueryClient();
+    const { toast } = useToast();
 
     const fetchQuiz = async ():Promise<QuizResponse> => {
         const  response = await api.get(`/quiz/${quizId}/`)
@@ -45,11 +48,12 @@ export function useQuiz({
 
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["hosted-quizzes"] })
-            console.log("Quiz created successfully", "Yohoo, let's go and spread awesomeness")
+            toast.success("Quiz created", "Yohoo, let's go and spread awesomeness")
             onCreateSuccess?.(data)
         },
         onError: (error, variables) => {
-            console.error(`Failed to create Quiz: ${variables.title}`, "Please check all the required fields", error)
+            const { detail } = getApiError(error, "Please check all the required fields")
+            toast.error(`Failed to create "${variables.title}"`, detail)
         },
 
     })
@@ -62,11 +66,12 @@ export function useQuiz({
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["quiz-details", data.id] })
             queryClient.invalidateQueries({ queryKey: ["hosted-quizzes"] })
-            console.log("Quiz updated successfully", "Changes saved")
+            toast.success("Quiz updated", "Changes saved")
             onUpdateSuccess?.(data)
         },
         onError: (error, variables) => {
-            console.error(`Failed to update Study group: ${variables.title ?? variables.title}`, "Please check all the required fields", error)
+            const { detail } = getApiError(error, "Please check all the required fields")
+            toast.error(`Failed to update "${variables.title ?? "quiz"}"`, detail)
         },
     })
 
@@ -83,4 +88,3 @@ export function useQuiz({
     }
 
 }
-

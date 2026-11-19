@@ -8,11 +8,13 @@ import {Heading} from "../../components/ui/heading"
 import { Input } from "../../components/ui/input"
 import { Label } from "../../components/ui/label"
 import { useAuth } from "../../context/auth-context"
+import { useToast } from "../../hooks/useToast"
 
 
 
 
 export function LoginPage() {
+  const {toast} = useToast()
   const {login, user} = useAuth()
   const [logging, setLogging] = useState(false)
   const navigate = useNavigate()
@@ -27,10 +29,13 @@ export function LoginPage() {
     const result = await login(username, password)
     if (result.success){
       setLogging(false)
-      console.log(`${user?.firstName} login succsesfully`)
+      toast.success(
+        `${user?.firstName} logged in successfully`,
+        'Welcome back quizzier'
+      )
       navigate("/dashboard")
     } else{
-      console.log(result.error?? "We couldn't sign you in. Check your username and password.")
+      toast.error(result.error?.code ?? "UNKNOWN", result.error?.detail)
     }
     setLogging(false)
   }

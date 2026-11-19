@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { type RoomSnapshot, type ServerEvent } from '@quizzy/shared';
 import { SessionSocket } from '../lib/session-socket';
+import { useToast } from './useToast';
 
 export function useSessionSocket(joinCode: string | undefined, sessionMode:string | undefined,nickname?: string) {
+  const { toast } = useToast();
   const socketRef = useRef<SessionSocket | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [lastEvent, setLastEvent] = useState<ServerEvent | null>(null);
@@ -62,7 +64,10 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
         setConnected(true);
         if (nickname) socket.send({ type: 'join', nickname });
       })
-      .catch(console.error);
+      .catch((error) => {
+        console.error(error);
+        toast.error('Connection failed', 'Could not reach the live session. Please try again.');
+      });
 
     return () => {
       unsubscribe();
