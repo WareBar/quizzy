@@ -41,4 +41,12 @@ export class AnalyticsController {
     const { range } = request.query;
     return this.analyticsService.categoriesAnswered(id, range);
   };
+
+  answersGroupByCategory = async (
+    request: FastifyRequest,
+    reply: FastifyReply,
+  ) => {
+    return this.analyticsService.answersGroupByCategory(request.user.id)
+  }
+
 }

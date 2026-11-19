@@ -12,6 +12,7 @@ import {
   categoriesAnsweredQuery,
   type CategoriesAnsweredQuery,
   CategoriesAnsweredResponseSchema,
+  AnswersGroupByCategoryListSchema,
 } from '@quizzy/shared';
 
 const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
@@ -63,6 +64,19 @@ const analyticsRoutes: FastifyPluginAsync = async (fastify) => {
     },
     controller.categoriesAnswered,
   );
+
+  fastify.get(
+    '/answersGroupByCategory',
+    {
+      onRequest:[fastify.authenticate],
+      schema:{
+        response:{
+          200: AnswersGroupByCategoryListSchema
+        }
+      }
+    }, controller.answersGroupByCategory
+  )
+
 };
 
 export default analyticsRoutes;

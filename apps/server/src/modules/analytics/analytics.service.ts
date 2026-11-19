@@ -1,5 +1,6 @@
 import { PrismaClient } from '../../generated/prisma/client.js';
 import type {
+  AnswersGroupByCategoryList,
   CategoriesAnsweredRange,
   CategoriesAnsweredResponse,
   CategoryInsightResponse,
@@ -266,4 +267,108 @@ export class AnalyticsService {
       })),
     };
   }
+  async answersGroupByCategory(userId: string): Promise<AnswersGroupByCategoryList> {
+
+    const participations = await this.prisma.quizParticipant.findMany({
+      where: { userId, session:{status:'FINISHED'} },
+      select: {
+        joinedAt: true,
+        session: {
+          select: {
+            id: true,
+            mode: true,
+            quiz: {
+              select: {
+                questions: {
+                  select: {
+                    question: {
+                      select: { category: { select: { id: true, name: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        answers: {
+          select: {
+            isCorrect: true,
+            question: { select: { categoryId: true } },
+          },
+        },
+      },
+    });
+
+    type SessionAgg = {
+      sessionId: string;
+      quizSessionMode: string;
+      joinedAt: string;
+      correctAnswer: number;
+      totalQuestions: number;
+    };
+
+    const grouped = new Map<
+      string,
+      {
+        categoryName: string;
+        correct: number;
+        total: number;
+        sessions: SessionAgg[];
+      }
+    >();
+
+    for (const p of participations) {
+      // per-category counts for this one session
+      const perCategory = new Map<
+        string,
+        { name: string; total: number; correct: number }
+      >();
+
+      // total = every question in the quiz
+      for (const qq of p.session.quiz.questions) {
+        const { id, name } = qq.question.category;
+        const c = perCategory.get(id) ?? { name, total: 0, correct: 0 };
+        c.total++;
+        perCategory.set(id, c);
+      }
+
+      // correct = only answers the user got right
+      for (const a of p.answers) {
+        if (a.isCorrect) {
+          const c = perCategory.get(a.question.categoryId);
+          if (c) c.correct++;
+        }
+      }
+
+      // merge this session into the overall category groups
+      for (const [categoryId, c] of perCategory) {
+        const g = grouped.get(categoryId) ?? {
+          categoryName: c.name,
+          correct: 0,
+          total: 0,
+          sessions: [],
+        };
+
+        g.correct += c.correct;
+        g.total += c.total
+        g.sessions.push({
+          sessionId: p.session.id,
+          quizSessionMode: p.session.mode,
+          joinedAt: p.joinedAt.toISOString(),
+          correctAnswer: c.correct,
+          totalQuestions: c.total,
+        });
+
+        grouped.set(categoryId, g);
+      }
+    }
+
+    return [...grouped.values()].map((g) => ({
+      categoryName: g.categoryName,
+      averageScore: g.total ? Math.round((g.correct / g.total) * 100) : 0,
+      sessions: g.sessions,
+    }));
+  }
+
+
 }
