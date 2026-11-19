@@ -78,13 +78,25 @@ export class UserService {
   // quizzes taken, average score, total points, current streak with label, sublabel, and value
   async stats(id:string){
     const quizzes = await this.prisma.quizParticipant.findMany({
-      where:{userId:id},
+      where:{userId:id, session:{status:"FINISHED"}},
       select:{
         sessionId:true,
+        session:{
+          select:{
+            quiz:{
+              select:{
+                questions:{
+                  select:{ questionId:true }
+                }
+              }
+            }
+          }
+        },
         answers:{
           select:{
             totalPoints:true,
             isCorrect:true,
+            questionId:true,
           }
         }
       }
@@ -92,16 +104,22 @@ export class UserService {
 
     const quizzesTaken = quizzes.length;
 
-    const allAnswers = quizzes.flatMap((q) => q.answers);
-    // average correctness
-    const accuracy =
-      allAnswers.length === 0
-        ? 0
-        : (allAnswers.filter((a) => a.isCorrect).length / allAnswers.length) * 100;
+    let totalQuestions = 0;
+    let correctAnswers = 0;
+    let totalPoints = 0;
 
-    const totalPoints = allAnswers
-      .filter((a) => a.isCorrect)
-      .reduce((sum, a) => sum + (a.totalPoints ?? 0), 0);
+    for (const quiz of quizzes) {
+      const questionIds = new Set(quiz.session.quiz.questions.map((q) => q.questionId));
+      totalQuestions += questionIds.size;
+
+      for (const answer of quiz.answers) {
+        if (!answer.isCorrect || !questionIds.has(answer.questionId)) continue;
+        correctAnswers += 1;
+        totalPoints += answer.totalPoints ?? 0;
+      }
+    }
+
+    const accuracy = totalQuestions === 0 ? 0 : Math.round((correctAnswers / totalQuestions) * 100);
 
     const data = [
       {
@@ -111,12 +129,12 @@ export class UserService {
       },
       {
       label: "Average score",
-      subLabel: 'Correct / inCorrect',
-      value: `${accuracy.toFixed(0)}%`
+      subLabel: 'Overall average',
+      value: `${accuracy}%`
       },
       {
       label: "Total points",
-      subLabel: 'Summation of all answers',
+      subLabel: 'Summation of correct answers',
       value: totalPoints
       },
     ]

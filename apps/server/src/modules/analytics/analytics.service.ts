@@ -107,19 +107,80 @@ export class AnalyticsService {
   }
 
   async categoryInsight(id: string): Promise<CategoryInsightResponse> {
-    const answers = await this.prisma.userAnswer.findMany({
-      where: { participant: { userId: id } },
+    const participations = await this.prisma.quizParticipant.findMany({
+      where: { userId: id, session: { status: 'FINISHED' } },
       select: {
-        isCorrect: true,
-        question: {
+        session: {
           select: {
-            category: { select: { id: true, name: true } },
+            quiz: {
+              select: {
+                questions: {
+                  select: {
+                    question: {
+                      select: { category: { select: { id: true, name: true } } },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+        answers: {
+          select: {
+            isCorrect: true,
+            question: { select: { categoryId: true } },
           },
         },
       },
     });
 
-    if (answers.length === 0) {
+    let totalQuestions = 0;
+    let overallCorrect = 0;
+
+    const categoryStats = new Map<
+      string,
+      { name: string; correct: number; total: number }
+    >();
+
+    for (const p of participations) {
+      // per-category counts for this one session
+      const perCategory = new Map<
+        string,
+        { name: string; total: number; correct: number }
+      >();
+
+      // total = every question in the quiz
+      for (const qq of p.session.quiz.questions) {
+        const { id, name } = qq.question.category;
+        const c = perCategory.get(id) ?? { name, total: 0, correct: 0 };
+        c.total++;
+        perCategory.set(id, c);
+      }
+
+      // correct = only answers the user got right
+      for (const a of p.answers) {
+        if (a.isCorrect) {
+          const c = perCategory.get(a.question.categoryId);
+          if (c) c.correct++;
+        }
+      }
+
+      for (const [categoryId, c] of perCategory) {
+        totalQuestions += c.total;
+        overallCorrect += c.correct;
+
+        const g = categoryStats.get(categoryId) ?? {
+          name: c.name,
+          correct: 0,
+          total: 0,
+        };
+        g.correct += c.correct;
+        g.total += c.total;
+        categoryStats.set(categoryId, g);
+      }
+    }
+
+    if (totalQuestions === 0) {
       return {
         message: 'Answer a few questions to see how you perform by category.',
         categoryId: null,
@@ -130,27 +191,7 @@ export class AnalyticsService {
       };
     }
 
-    const overallCorrect = answers.filter((answer) => answer.isCorrect).length;
-    const overallAccuracy = overallCorrect / answers.length;
-
-    const categoryStats = new Map<
-      string,
-      { name: string; correct: number; total: number }
-    >();
-
-    for (const answer of answers) {
-      const category = answer.question.category;
-      const current = categoryStats.get(category.id) ?? {
-        name: category.name,
-        correct: 0,
-        total: 0,
-      };
-
-      current.total += 1;
-      if (answer.isCorrect) current.correct += 1;
-
-      categoryStats.set(category.id, current);
-    }
+    const overallAccuracy = overallCorrect / totalQuestions;
 
     let best: {
       categoryId: string;
@@ -185,6 +226,8 @@ export class AnalyticsService {
     id: string,
     range: CategoriesAnsweredRange,
   ): Promise<CategoriesAnsweredResponse> {
+
+    
     const now = new Date();
     const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const end = new Date(
@@ -199,13 +242,20 @@ export class AnalyticsService {
       start.setDate(start.getDate() - 29);
     }
 
+    const totalQuizzes = await this.prisma.quizParticipant.count({
+      where: {
+        userId: id,
+        session: { status: 'FINISHED' },
+        joinedAt: { gte: start, lt: end },
+      },
+    });
+
     const answers = await this.prisma.userAnswer.findMany({
       where: {
-        participant: { userId: id },
+        participant: { userId: id, session:{status:'FINISHED'} },
         answeredAt: { gte: start, lt: end },
       },
       select: {
-        participant: { select: { sessionId: true } },
         question: {
           select: {
             category: { select: { id: true, name: true } },
@@ -215,12 +265,8 @@ export class AnalyticsService {
     });
 
     if (answers.length === 0) {
-      return { totalQuizzes: 0, categories: [] };
+      return { totalQuizzes, categories: [] };
     }
-
-    const totalQuizzes = new Set(
-      answers.map((answer) => answer.participant.sessionId),
-    ).size;
 
     const categoryStats = new Map<
       string,
@@ -267,6 +313,12 @@ export class AnalyticsService {
       })),
     };
   }
+
+
+
+
+
+  
   async answersGroupByCategory(userId: string): Promise<AnswersGroupByCategoryList> {
 
     const participations = await this.prisma.quizParticipant.findMany({
@@ -296,7 +348,7 @@ export class AnalyticsService {
             question: { select: { categoryId: true } },
           },
         },
-      },
+      },orderBy:{joinedAt: 'desc'},
     });
 
     type SessionAgg = {

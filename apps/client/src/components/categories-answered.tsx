@@ -60,9 +60,13 @@ const CategoriesAnswered = ({
       {data.categories.length === 0 ? (
         <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 text-center">
           <PieChart className="size-9 text-primary" />
-          <p className="font-heading text-lg">No quizzes yet</p>
+          <p className="font-heading text-lg">
+            {data.totalQuizzes > 0 ? "No answers recorded" : "No quizzes yet"}
+          </p>
           <span className="text-xs text-muted-foreground">
-            Play a quiz to see the categories you explore.
+            {data.totalQuizzes > 0
+              ? "Your quizzes in this range have no answers yet — play one to see your category mix."
+              : "Play a quiz to see the categories you explore."}
           </span>
         </div>
       ) : (

@@ -8,11 +8,10 @@ const categoryIcons: IconName[] = ["brain", "palette", "globe"]
 const AnswersGroupByCategorySection = ({ data }: { data: AnswersGroupByCategoryList }) => {
     return (
         <section>
-
             <div className="section-heading mb-2">
                 <div>
                     <span className="eyebrow">THE ARCHIVE</span>
-                    <h2 className="heading">YOUR QUIZ HISTORY</h2>
+                    <h2 className="heading">Your Quizzes Session History</h2>
                 </div>
             </div>
 
