@@ -153,7 +153,7 @@ export default function AuthShell() {
         ))}
       </div>
 
-      <div className="relative mx-auto flex w-full max-w-lg flex-col overflow-hidden rounded-[32px] border border-border bg-card shadow-[var(--shadow)] lg:max-w-6xl lg:flex-row">
+      <div className="relative mx-auto flex w-full max-w-lg flex-col overflow-hidden rounded-[32px] border-2 border-ink border-b-8 bg-card shadow-[var(--shadow)] lg:max-w-6xl lg:flex-row">
         <aside className="relative hidden overflow-hidden bg-[var(--lavender)] p-8 dark:bg-secondary/60 lg:flex lg:w-[48%] lg:shrink-0 lg:flex-col lg:justify-between lg:p-10 xl:p-12">
           <div aria-hidden="true" className="pointer-events-none absolute -right-20 -top-20 h-56 w-56 rounded-full border-[22px] border-white/30 dark:border-white/10" />
           <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rotate-12 rounded-[48px] bg-[var(--peach)] opacity-60 dark:opacity-15" />
