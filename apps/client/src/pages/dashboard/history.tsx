@@ -1,4 +1,5 @@
 import {
+  type AnswersGroupByCategoryList,
   type CategoriesAnsweredRange,
   type CategoriesAnsweredResponse,
   type CategoryInsightResponse,
@@ -11,6 +12,7 @@ import { PageHeading } from "../../components/ui/heading"
 import ComponentWrapper from "../../components/component-wrapper"
 import CategoriesAnswered from "../../components/categories-answered"
 import CategoryInsight from "../../components/category-insight"
+import AnswersGroupByCategorySection from "../../components/answers-groupby-categories"
 
 const HistoryPage = () => {
   const { user } = useAuth()
@@ -28,7 +30,13 @@ const HistoryPage = () => {
     return result.data
   }
 
-  const [categoriesAnswered, categoryInsight] = useQueries({
+  const fetchAnswersGroupByCategory = async (): Promise<AnswersGroupByCategoryList> => {
+    const result = await api.get("/analytics/answersGroupByCategory")
+    return result.data
+  }
+
+
+  const [categoriesAnswered, categoryInsight, answersGrouped] = useQueries({
     queries: [
       {
         queryKey: ["categories-answered", range],
@@ -36,10 +44,15 @@ const HistoryPage = () => {
         enabled: !!user,
       },
       {
-        queryKey: ["category-insight"],
+        queryKey: ["category-insight", user?.id],
         queryFn: fetchCategoryInsight,
         enabled: !!user,
       },
+      {
+        queryKey:['answers-groupby-Category', user?.id],
+        queryFn: fetchAnswersGroupByCategory,
+        enabled: !!user
+      }
     ],
   })
 
@@ -52,33 +65,59 @@ const HistoryPage = () => {
         orientation="center"
       />
 
-      <div className="history-grid">
-        <ComponentWrapper
-          data={categoriesAnswered.data}
-          isLoading={categoriesAnswered.isLoading}
-          error={categoriesAnswered.error}
-        >
-          {categoriesAnswered.data && (
-            <CategoriesAnswered
-              data={categoriesAnswered.data}
-              range={range}
-              onRangeChange={setRange}
-            />
-          )}
-        </ComponentWrapper>
+      <div className="grid grid-cols-4 gap-5">
 
-        <ComponentWrapper
-          data={categoryInsight.data}
-          isLoading={categoryInsight.isLoading}
-          error={categoryInsight.error}
-        >
-          {categoryInsight.data && (
-            <CategoryInsight data={categoryInsight.data} />
-          )}
-        </ComponentWrapper>
+          <div className="col-span-3">
+
+            <ComponentWrapper
+              data={categoriesAnswered.data}
+              isLoading={categoriesAnswered.isLoading}
+              error={categoriesAnswered.error}
+            >
+              {categoriesAnswered.data && (
+                <CategoriesAnswered
+                  data={categoriesAnswered.data}
+                  range={range}
+                  onRangeChange={setRange}
+                />
+              )}
+            </ComponentWrapper>
+
+          </div>
+
+          <div className="md:col-span-1">
+            <ComponentWrapper
+              data={categoryInsight.data}
+              isLoading={categoryInsight.isLoading}
+              error={categoryInsight.error}
+            >
+              {categoryInsight.data && (
+                <CategoryInsight data={categoryInsight.data} />
+              )}
+            </ComponentWrapper>
+          </div>
+
+          <div className="col-span-4">
+
+            <ComponentWrapper
+            data={answersGrouped.data}
+            isLoading={answersGrouped.isLoading}
+            error={answersGrouped.error}
+            >
+              {answersGrouped.data && (
+                <AnswersGroupByCategorySection data={answersGrouped.data}/>
+              )}
+            </ComponentWrapper>
+
+          </div>
+
+
       </div>
     </div>
   )
 }
+
+
+
 
 export default HistoryPage
