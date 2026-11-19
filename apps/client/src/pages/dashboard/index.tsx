@@ -18,13 +18,15 @@ import CategoryCard from "../../components/category-card"
 import QuizCard from "../../components/quiz-card"
 import PointsActivity from "../../components/charts/points-activity"
 import type { IconName } from "../../components/icon"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Button } from "../../components/ui/button"
 import { ArrowRight } from "lucide-react"
 import DifficultyDialogs from "../../components/difficulty-dialog"
 import { useQuiz } from "../../hooks/useQuiz"
 import { useNavigate } from "react-router-dom"
 import LeaderboardSection from "../../components/leaderboard"
+
+
 
 
 
@@ -72,8 +74,7 @@ const DashboardPage = () => {
             }
         })
         return result.data as QuizListWithMetaData
-    }
-
+    }    
     const results = useQueries({
         queries:[
             {
@@ -229,6 +230,8 @@ const UserStats = ({data}:{data:UserStatsListResponse}) => {
 const CategoryList = ({size}:{size:number}) => {
     const icons: IconName[] = ['brain', 'palette', 'people']
     const tones = ['sage', 'lavender', 'peach']
+    const [showAll, setShowAll] = useState<boolean>(false)
+    const [revealReady, setRevealReady] = useState<boolean>(false)
     const [showDifficulty, setShowDifficulty] = useState<boolean>(false)
     const [selectedCategory, setSelectedCategory] = useState<SelectedCategory | null>(null)
     const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyType | null>(null)
@@ -246,16 +249,27 @@ const CategoryList = ({size}:{size:number}) => {
 
     const fetchCategories = async () => {
         const result = await api.get("/category/", {
-            params: {page_size:size}
+            params: {page_size: showAll ? 100 : size}
         })
         return result.data
     }
 
     const {data, isLoading, error} = useQuery({
-        queryKey: [size],
+        queryKey: ['categories', showAll ? 'all' : size],
         queryFn: fetchCategories,
         enabled: !!size
     })
+
+    const effectiveLoading = showAll ? (isLoading || !revealReady) : isLoading
+
+    useEffect(() => {
+        if (!showAll) {
+            setRevealReady(false)
+            return
+        }
+        const timer = setTimeout(() => setRevealReady(true), 450)
+        return () => clearTimeout(timer)
+    }, [showAll])
 
     const handleOpenChange = (open: boolean) => {
         setShowDifficulty(open)
@@ -281,42 +295,54 @@ const CategoryList = ({size}:{size:number}) => {
             className=""
             >
                 <div className="flex items-center justify-between mb-2">
-                    <div>
-                        <span className="eyebrow">CHOOSE YOUR ADVENTURE</span>
-                        <h2 className="heading">Pick a category</h2>
+
+                    <div className="section-heading">
+                        <div>
+                            <span className="eyebrow">CHOOSE YOUR ADVENTURE</span>
+                            <h2 className="heading">Pick a category</h2>
+                        </div>
                     </div>
 
                     <Button
                     variant={'link'}
                     className="font-bold"
+                    aria-expanded={showAll}
+                    onClick={() => setShowAll(value => !value)}
                     >
-                        Browse all
-                        <ArrowRight/>
+                        {showAll ? "Show Less" : "Show All"}
+                        <ArrowRight
+                        className={showAll ? "rotate-90 transition-transform duration-300" : "transition-transform duration-300"}
+                        />
                     </Button>
-                </div>
+                    </div>
 
                 <div className="grid md:grid-cols-3 grid-cols-2 gap-3">
 
                     <ComponentWrapper
                     data={data}
-                    isLoading={isLoading}
+                    isLoading={effectiveLoading}
                     error={error}
                     >
                         {
-                            data && 
+                            data &&
                             data.results.map((category:CategoryWithCount, index:number)=>{
                                 return (
-                                    <CategoryCard
-                                    key={index}
-                                    category={category}
-                                    icon={icons[index]}
-                                    tone={tones[index]}
-                                    onStart={()=>{
-                                        setSelectedCategory({name:category.name, id: category.id})
-                                        setSelectedDifficulty(null)
-                                        setShowDifficulty(true)
-                                    }}
-                                    />
+                                    <div
+                                    key={`${showAll}-${category.id}`}
+                                    className="animate-[popIn_0.45s_ease-out_both]"
+                                    style={{ animationDelay: `${index * 60}ms` }}
+                                    >
+                                        <CategoryCard
+                                        category={category}
+                                        icon={icons[index % icons.length]}
+                                        tone={tones[index % tones.length]}
+                                        onStart={()=>{
+                                            setSelectedCategory({name:category.name, id: category.id})
+                                            setSelectedDifficulty(null)
+                                            setShowDifficulty(true)
+                                        }}
+                                        />
+                                    </div>
                                 )
                             })
                         }
