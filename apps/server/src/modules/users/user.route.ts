@@ -23,6 +23,13 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
     "/",
     {
       onRequest:[fastify.authenticate],
+      config:{
+        rateLimit:{
+          hook:"preHandler",
+          max: 30, timeWindow: '1 minute',
+          keyGenerator: (req) => req.user.id
+        }
+      },
       schema: {
         body: UpdateUserSchema,
         response: {
@@ -32,11 +39,20 @@ const userRoutes: FastifyPluginAsync = async (fastify) => {
     }, controller.update
   )
 
-  
+
   fastify.post(
     "/me/changePassword",
     {
-      onRequest:[fastify.authenticate],
+      
+      onRequest:[fastify.authenticate], //sets request.user
+      config:{
+        rateLimit:{
+          hook:"preHandler",
+          max:5,
+          timeWindow: '15 minutes',
+          keyGenerator: (req)=>req.user.id
+        }
+      },
       schema:{
         body: ChangePasswordSchema,
         response:{

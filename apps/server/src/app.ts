@@ -5,6 +5,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import envPlugin from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
+import redisPlugin from "./plugins/redis.js"
+import rateLimitPlugin from "./plugins/rate-limit.js"
 import jwtPlugin from './plugins/jwt.js';
 import queryBuilderPlugin from './plugins/query-builder.js';
 import fileUploadPlugin from './plugins/file-upload.js';
@@ -21,6 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 export function buildApp() {
   const fastify = Fastify({
+    trustProxy:false,
     logger: {
       transport: {
         target: 'pino-pretty',
@@ -65,8 +68,16 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
     origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
     allowedHeaders: ['Content-Type', 'Authorization'],
+    exposedHeaders: [
+      'retry-after',
+      'x-ratelimit-limit',
+      'x-ratelimit-remaining',
+      'x-ratelimit-reset',
+    ],
   })
   fastify.register(envPlugin);
+  fastify.register(redisPlugin)
+  fastify.register(rateLimitPlugin)
   fastify.register(sensible);
   fastify.register(prismaPlugin);
   fastify.register(jwtPlugin);

@@ -83,6 +83,12 @@ export class UnprocessableEntityError extends AppError {
     }
 }
 
+export class TooManyRequestsError extends AppError {
+  constructor(code = 'TOO_MANY_REQUESTS', detail = 'Too many requests', meta?: Record<string, unknown>) {
+    super(429, code, detail, meta)
+  }
+}
+
 // ---------- 5xx: server errors ----------
 
 export class InternalServerError extends AppError {

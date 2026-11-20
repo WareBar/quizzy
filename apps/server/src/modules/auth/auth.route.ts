@@ -9,13 +9,29 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
 
   fastify.post(
     '/register',
-    { schema: { body: CreateUserSchema, response: { 201: AuthResponseSchema } } },
+    { 
+      config:{
+        rateLimit:{
+          max:5,
+          timeWindow: '10 minutes',
+          keyGenerator: (req) => req.ip
+        }
+      },
+      schema: { body: CreateUserSchema, response: { 201: AuthResponseSchema } } },
     controller.register
   );
 
   fastify.post(
     '/login',
-    { schema: { body: AuthLoginSchema, response: { 200: AuthResponseSchema } } },
+    { 
+      config:{
+        rateLimit:{
+          max:10,
+          timeWindow: '1 minute',
+          keyGenerator: (req) => req.ip
+        }
+      },
+      schema: { body: AuthLoginSchema, response: { 200: AuthResponseSchema } } },
     controller.login
   );
 };

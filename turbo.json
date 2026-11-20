@@ -2,10 +2,12 @@
   "$schema": "https://turborepo.com/schema.json",
   "tasks": {
     "build": {
+      "env": ["REDIS_URL"],
       "dependsOn": ["^build"],
       "outputs": ["dist/**"]
     },
     "dev": {
+      "env": ["REDIS_URL"],
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true

@@ -5,7 +5,15 @@ import type { FastifyInstance } from 'fastify';
 
 const schema = {
   type: 'object',
-  required: ['DATABASE_URL', 'PORT', 'GEMINI_API_KEY', "SUPABASE_URL","SUPABASE_KEY","SUPABASE_BUCKET"],
+  required: [
+    'DATABASE_URL', 
+    'PORT', 
+    'GEMINI_API_KEY', 
+    "SUPABASE_URL",
+    "SUPABASE_KEY",
+    "SUPABASE_BUCKET",
+    "REDIS_URL"
+  ],
   properties: {
     NODE_ENV: { type: 'string', default: 'development' },
     PORT: { type: 'number', default: 3000 },
@@ -15,6 +23,7 @@ const schema = {
     SUPABASE_URL: {type: 'string', minLength: 1},
     SUPABASE_KEY: {type: 'string', minLength: 1},
     SUPABASE_BUCKET: {type: 'string', minLength: 1},
+    REDIS_URL: {type: 'string', minLength: 1}
   },
 };
 
@@ -29,10 +38,11 @@ declare module 'fastify' {
       SUPABASE_URL: string;
       SUPABASE_KEY: string;
       SUPABASE_BUCKET:string;
+      REDIS_URL: string;
     };
   }
 }
 
 export default fp(async (fastify: FastifyInstance) => {
   await fastify.register(fastifyEnv, { schema, dotenv: true });
-});
+}, {name:'env'});

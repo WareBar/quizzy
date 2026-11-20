@@ -315,10 +315,6 @@ export class AnalyticsService {
   }
 
 
-
-
-
-  
   async answersGroupByCategory(userId: string): Promise<AnswersGroupByCategoryList> {
 
     const participations = await this.prisma.quizParticipant.findMany({
@@ -421,6 +417,5 @@ export class AnalyticsService {
       sessions: g.sessions,
     }));
   }
-
 
 }
