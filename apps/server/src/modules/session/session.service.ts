@@ -205,11 +205,8 @@ export class SessionService {
     }
 
     async submitAnswer(sessionId: string, participantId: string, questionId: string, choiceId: string) {
-        console.log('SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS')
         await this.assertSessionStatus(sessionId)
         await this.assertIsCurrentQuestion(sessionId, questionId)
-        console.log('11111111111111111111111111111111111111111111111111111111111111111111111111')
-        console.log('SUBMITTED AN ANSWEEEERS')
         console.log(sessionId)
         console.log(questionId)
 
