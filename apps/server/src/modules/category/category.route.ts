@@ -8,7 +8,7 @@ import {
 
 
 const categoryRoutes: FastifyPluginAsync = async (fastify) => {
-  const service = new CategoryService(fastify.prisma);
+  const service = new CategoryService(fastify.prisma, fastify.cache);
   const controller = new CategoryController(service, fastify);
 
   fastify.get(

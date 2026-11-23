@@ -20,8 +20,8 @@ import { idParams } from '@quizzy/shared';
 
 const quizRoutes: FastifyPluginAsync = async (fastify) => {
     const sessionService = new SessionService(fastify.prisma)
-    const service = new QuizService(fastify.prisma, sessionService)
-    const categoryService = new CategoryService(fastify.prisma)
+    const service = new QuizService(fastify.prisma, sessionService, fastify.cache)
+    const categoryService = new CategoryService(fastify.prisma, fastify.cache)
     const controller = new QuizController(service, categoryService, fastify)
 
     fastify.post(

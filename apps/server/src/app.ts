@@ -6,6 +6,7 @@ import path from 'node:path';
 import envPlugin from './config/env.js';
 import prismaPlugin from './plugins/prisma.js';
 import redisPlugin from "./plugins/redis.js"
+import cachePlugin from "./plugins/cache.js"
 import rateLimitPlugin from "./plugins/rate-limit.js"
 import jwtPlugin from './plugins/jwt.js';
 import queryBuilderPlugin from './plugins/query-builder.js';
@@ -77,6 +78,7 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
   })
   fastify.register(envPlugin);
   fastify.register(redisPlugin)
+  fastify.register(cachePlugin)
   fastify.register(rateLimitPlugin)
   fastify.register(sensible);
   fastify.register(prismaPlugin);

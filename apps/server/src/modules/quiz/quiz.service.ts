@@ -1,8 +1,9 @@
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors.js";
 import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizInput, UpdateQuizSchema, UserResponse, type DifficultyType } from "@quizzy/shared";
+import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizInput, UpdateQuizSchema, UserResponse, type DifficultyType, type QuizResponse, type QuizWithMetaData } from "@quizzy/shared";
 import { SessionService } from "../session/session.service.js";
 import type { ListArgs } from '../../plugins/query-builder.js';
+import { PAYLOAD_TTL, stableHash, type AppCache } from '../../plugins/cache.js';
 
 const randomPositions = (count: number) => {
     const positions = Array.from({ length: count }, (_, index) => index + 1)
@@ -21,12 +22,21 @@ export class QuizService {
     constructor(
         private prisma: PrismaClient,
         private sessionService: SessionService,
+        private cache: AppCache,
     ) {}
 
 
     async findBy(id:string){
+        const stamp = await this.cache.getStamp('quiz:detail', id);
+        const key = this.cache.key('quiz:detail', id, stamp);
+
+        const cached = await this.cache.get<QuizResponse>(key);
+        if (cached) return cached;
+
         const quiz = await this.prisma.quiz.findUnique({where:{id}})
         if (!quiz) throw new NotFoundError("QUIZ_NOT_FOUND", `Quiz with an ID of ${id} not found`)
+
+        await this.cache.set(key, quiz, PAYLOAD_TTL);
         return quiz;
     }
 
@@ -73,7 +83,7 @@ export class QuizService {
 
     
         try{
-            return await this.prisma.$transaction(async (tx)=>{
+            const created = await this.prisma.$transaction(async (tx)=>{
                 
                 const quiz =  await tx.quiz.create({
                     data: {
@@ -117,6 +127,11 @@ export class QuizService {
                     session
                 }
             })
+
+            await this.cache.bumpStamp('quiz:list', 'all');
+            await this.cache.bumpStamp('quiz:list:host', hostId);
+            await this.cache.bumpStamp('category', 'all');
+            return created;
         } catch(error){
             throw new ConflictError('FAILED_TO_CREATE_QUIZ',`${error}`)
         }
@@ -140,14 +155,30 @@ export class QuizService {
         }
 
         // update
-        return this.prisma.quiz.update({
+        const updated = await this.prisma.quiz.update({
             where: { id },
             data,
         })
+
+        await this.cache.bumpStamp('quiz:list', 'all');
+        await this.cache.bumpStamp('quiz:list:host', quiz.hostId);
+        await this.cache.bumpStamp('quiz:detail', id);
+        return updated;
     }
 
 
-    async list(args: ListArgs) {
+    async list(args: ListArgs, hostId?: string) {
+        const hash = stableHash(args);
+        const stamp = hostId
+            ? await this.cache.getStamp('quiz:list:host', hostId)
+            : await this.cache.getStamp('quiz:list', 'all');
+        const key = hostId
+            ? this.cache.key(`quiz:list:host:${hostId}`, hash, stamp)
+            : this.cache.key('quiz:list:all', hash, stamp);
+
+        const cached = await this.cache.get<{ results: QuizWithMetaData[]; total: number }>(key);
+        if (cached) return cached;
+
         const where = args.where as Prisma.QuizWhereInput;
 
         const [data, total] = await Promise.all([
@@ -177,7 +208,9 @@ export class QuizService {
             sessionCount: _count.sessions
         }))
 
-        return { results, total };
+        const value = { results, total };
+        await this.cache.set(key, value, PAYLOAD_TTL);
+        return value;
     }
 
 

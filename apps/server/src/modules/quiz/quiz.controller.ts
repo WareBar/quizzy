@@ -64,7 +64,7 @@ export class QuizController {
         defaultSort: quizSortable[0],
         });
 
-        const { results, total } = await this.quizService.list(args);
+        const { results, total } = await this.quizService.list(args, query.hostId);
 
         const page = query.page;
         const pageSize = query.page_size;

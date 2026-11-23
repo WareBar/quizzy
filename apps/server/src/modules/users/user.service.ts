@@ -1,25 +1,40 @@
-import { ChangePasswordInput, ChangePasswordSchema, UpdateUserInput, UpdateUserSchema } from '@quizzy/shared';
+import { ChangePasswordInput, ChangePasswordSchema, type UserResponse, UpdateUserInput, UpdateUserSchema } from '@quizzy/shared';
 import { BadRequestError, ConflictError, NotFoundError, UnauthorizedError } from '../../errors.js';
 import { PrismaClient } from '../../generated/prisma/client.js';
 import type { UploadedFile, UploadResult } from '../../plugins/file-upload.js';
 import { toUserResponse } from './user.mapper.js';
 import bcrypt from 'bcryptjs';
+import { PAYLOAD_TTL, type AppCache } from '../../plugins/cache.js';
+
+const PROFILE_NS = 'user:profile';
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 const avatarDataUriPattern = /^data:(image\/[a-z0-9.+-]+);base64,([A-Za-z0-9+/=\s]+)$/i;
+
+
+
 
 export class UserService {
   constructor(
     private prisma: PrismaClient,
     private uploadAvatar: (file: UploadedFile) => Promise<UploadResult>,
+    private cache: AppCache,
   ) {}
 
 
   async findById(id: string) {
+    const stamp = await this.cache.getStamp(PROFILE_NS, id);
+    const key = this.cache.key(PROFILE_NS, id, stamp);
+
+    const cached = await this.cache.get<UserResponse>(key);
+    if (cached) return cached;
+
     const user = await this.prisma.user.findUnique({ where: { id } });
     if (!user) throw new NotFoundError("USER_NOT_FOUND",`User with an id of ${id} not found`)
 
-    return toUserResponse(user);
+    const result = toUserResponse(user);
+    await this.cache.set(key, result, PAYLOAD_TTL);
+    return result;
   }
 
   list() {
@@ -37,10 +52,13 @@ export class UserService {
 
     const { avatarFileType, ...updateData } = data
 
-    return await this.prisma.user.update({
+    const updated = await this.prisma.user.update({
       where: {id:user.id},
       data: updateData
     })
+
+    await this.cache.bumpStamp(PROFILE_NS, userId);
+    return updated;
 
   }
 
@@ -170,6 +188,8 @@ export class UserService {
       where: {id:userId},
       data: {password: hashedNewPassword}
     })
+
+    await this.cache.bumpStamp(PROFILE_NS, userId);
 
     return {
       "message":"Changed Password Successfully"

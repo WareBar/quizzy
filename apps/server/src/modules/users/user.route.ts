@@ -4,7 +4,7 @@ import { UserService } from './user.service.js';
 import { ChangePasswordSchema, SuccessMessageSchema, UpdateUserSchema, UserResponseSchema } from '@quizzy/shared';
 
 const userRoutes: FastifyPluginAsync = async (fastify) => {
-  const service = new UserService(fastify.prisma, fastify.uploadFile);
+  const service = new UserService(fastify.prisma, fastify.uploadFile, fastify.cache);
   const controller = new UserController(service);
 
   fastify.get(
