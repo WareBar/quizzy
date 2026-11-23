@@ -1,5 +1,5 @@
 import type { AnswersGroupByCategoryList } from "@quizzy/shared"
-import { ChevronDown, PieChart } from "lucide-react"
+import { ChevronDown } from "lucide-react"
 import Icon, { type IconName } from "./icon"
 
 const tones = ["sage", "lavender", "peach"] as const
@@ -15,16 +15,7 @@ const AnswersGroupByCategorySection = ({ data }: { data: AnswersGroupByCategoryL
                 </div>
             </div>
 
-            {data.length === 0 ? (
-                <div className="history-group flex flex-col items-center gap-2 px-6 py-10 text-center">
-                    <PieChart className="size-9 text-primary" />
-                    <p className="font-heading text-lg">No quiz history yet</p>
-                    <span className="text-xs text-muted-foreground">
-                        Finish a quiz and your category breakdown will show up here.
-                    </span>
-                </div>
-            ) : (
-                <div className="history-list">
+            <div className="history-list">
                     {data.map((a, index) => {
                         const tone = tones[index % tones.length]
                         const icon = categoryIcons[index % categoryIcons.length]
@@ -96,8 +87,7 @@ const AnswersGroupByCategorySection = ({ data }: { data: AnswersGroupByCategoryL
                             </details>
                         )
                     })}
-                </div>
-            )}
+            </div>
 
         </section>
     )

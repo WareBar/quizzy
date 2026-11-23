@@ -13,6 +13,7 @@ import ComponentWrapper from "../../components/component-wrapper"
 import CategoriesAnswered from "../../components/categories-answered"
 import CategoryInsight from "../../components/category-insight"
 import AnswersGroupByCategorySection from "../../components/answers-groupby-categories"
+import NoResult from "../../components/no-result"
 
 const HistoryPage = () => {
   const { user } = useAuth()
@@ -73,6 +74,16 @@ const HistoryPage = () => {
               data={categoriesAnswered.data}
               isLoading={categoriesAnswered.isLoading}
               error={categoriesAnswered.error}
+              isEmpty={(data) => data.categories.length === 0}
+              noResultComponent={
+                <NoResult
+                  icon="chart"
+                  title={categoriesAnswered.data?.totalQuizzes ? "No answers recorded" : "No quizzes yet"}
+                  description={categoriesAnswered.data?.totalQuizzes
+                    ? "Your quizzes in this range have no answers yet — play one to see your category mix."
+                    : "Play a quiz to see the categories you explore."}
+                />
+              }
             >
               {categoriesAnswered.data && (
                 <CategoriesAnswered
@@ -90,6 +101,14 @@ const HistoryPage = () => {
               data={categoryInsight.data}
               isLoading={categoryInsight.isLoading}
               error={categoryInsight.error}
+              isEmpty={(data) => data.categoryId === null}
+              noResultComponent={
+                <NoResult
+                  icon="spark"
+                  title="Keep exploring"
+                  description={categoryInsight.data?.message}
+                />
+              }
             >
               {categoryInsight.data && (
                 <CategoryInsight data={categoryInsight.data} />
@@ -102,6 +121,13 @@ const HistoryPage = () => {
             data={answersGrouped.data}
             isLoading={answersGrouped.isLoading}
             error={answersGrouped.error}
+            noResultComponent={
+                <NoResult
+                icon="chart"
+                title="No quiz history yet"
+                description="Finish a quiz and your category breakdown will show up here."
+                />
+            }
             >
               {answersGrouped.data && (
                 <AnswersGroupByCategorySection data={answersGrouped.data}/>

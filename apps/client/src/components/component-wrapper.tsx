@@ -23,6 +23,7 @@ interface ComponentWrapperProps<T> {
   children: ReactNode;
   loader?: ReactNode;
   noResultComponent?: ReactNode;
+  isEmpty?: (data: T) => boolean;
 }
 
 const ComponentWrapper = <T,>({
@@ -30,7 +31,8 @@ const ComponentWrapper = <T,>({
   error,
   data,
   children,
-  noResultComponent
+  noResultComponent,
+  isEmpty
 }: ComponentWrapperProps<T>) => {
   if (isLoading) return <InlineLoader/>;
   
@@ -38,14 +40,20 @@ const ComponentWrapper = <T,>({
     return (
       <div className="p-4 border border-red-200 bg-red-50 text-red-700 rounded-md">
         <p className="font-bold">Something went wrong</p>
-        <p className="text-sm">{error.message || error.detail || "Unknown Error"}</p>
+        <p className="text-sm">{typeof error === "string" ? error : error.message || "Unknown Error"}</p>
       </div>
     );
   }
 
   if (!data) return <p>No data found</p>;
 
-  if (data?.data?.length === 0 || data?.length === 0 || data?.length === 0) {
+  const isEmptyData =
+    (Array.isArray(data) && data.length === 0) ||
+    (typeof data === "object" && "data" in data &&
+      Array.isArray(data.data) && data.data.length === 0) ||
+    isEmpty?.(data);
+
+  if (isEmptyData) {
     return <>{noResultComponent ?? "No Record yet"}</>
   }
 

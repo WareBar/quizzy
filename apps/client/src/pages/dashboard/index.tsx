@@ -25,6 +25,7 @@ import DifficultyDialogs from "../../components/difficulty-dialog"
 import { useQuiz } from "../../hooks/useQuiz"
 import { useNavigate } from "react-router-dom"
 import LeaderboardSection from "../../components/leaderboard"
+import NoResult from "../../components/no-result"
 
 
 
@@ -136,6 +137,13 @@ const DashboardPage = () => {
                     data={pointsActivity.data}
                     isLoading={pointsActivity.isLoading}
                     error={pointsActivity.error}
+                    noResultComponent={
+                        <NoResult
+                        icon="chart"
+                        title="No activity yet"
+                        description="Finish a quiz and your points will show up here."
+                        />
+                    }
                     >
                         {
                             pointsActivity.data && 
@@ -156,6 +164,13 @@ const DashboardPage = () => {
                     data={leaderboard.data}
                     isLoading={leaderboard.isLoading}
                     error={leaderboard.error}
+                    noResultComponent={
+                        <NoResult
+                        icon="trophy"
+                        title="No leaders yet"
+                        description="Play a quiz this week to be the first on the board."
+                        />
+                    }
                     >
                         {
                             leaderboard.data && 
@@ -182,6 +197,14 @@ const DashboardPage = () => {
                     data={createdQuizzes.data}
                     isLoading={createdQuizzes.isLoading}
                     error={createdQuizzes.error}
+                    isEmpty={(data) => data.results.length === 0}
+                    noResultComponent={
+                        <NoResult
+                        icon="trophy"
+                        title="No quizzes yet"
+                        description="Quizzes you create will show up here."
+                        />
+                    }
                     >
                         {
                             createdQuizzes.data && 

@@ -2,7 +2,6 @@ import type {
   CategoriesAnsweredRange,
   CategoriesAnsweredResponse,
 } from "@quizzy/shared"
-import { PieChart } from "lucide-react"
 import DonutChart from "./charts/donut-chart"
 import SegmentedTabs, {
   type SegmentedTabOption,
@@ -57,20 +56,7 @@ const CategoriesAnswered = ({
         />
       </div>
 
-      {data.categories.length === 0 ? (
-        <div className="flex min-h-[260px] flex-col items-center justify-center gap-2 text-center">
-          <PieChart className="size-9 text-primary" />
-          <p className="font-heading text-lg">
-            {data.totalQuizzes > 0 ? "No answers recorded" : "No quizzes yet"}
-          </p>
-          <span className="text-xs text-muted-foreground">
-            {data.totalQuizzes > 0
-              ? "Your quizzes in this range have no answers yet — play one to see your category mix."
-              : "Play a quiz to see the categories you explore."}
-          </span>
-        </div>
-      ) : (
-        <div className="donut-wrap">
+      <div className="donut-wrap">
           <div className="relative h-[180px] w-[180px] shrink-0">
             <DonutChart labels={labels} data={percentages} colors={colors} />
             <div className="pointer-events-none absolute inset-0 grid place-items-center">
@@ -94,8 +80,7 @@ const CategoriesAnswered = ({
               </span>
             ))}
           </div>
-        </div>
-      )}
+      </div>
     </section>
   )
 }

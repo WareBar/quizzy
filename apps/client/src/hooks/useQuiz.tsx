@@ -48,6 +48,7 @@ export function useQuiz({
 
         onSuccess: (data) => {
             queryClient.invalidateQueries({ queryKey: ["hosted-quizzes"] })
+            queryClient.invalidateQueries({ queryKey: ["categories"] })
             toast.success("Quiz created", "Yohoo, let's go and spread awesomeness")
             onCreateSuccess?.(data)
         },
