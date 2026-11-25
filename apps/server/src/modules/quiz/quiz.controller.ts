@@ -54,7 +54,7 @@ export class QuizController {
     ) => {
         const { categoryId, ...rest } = request.body
         const category = await this.categoryService.findById(categoryId)
-        return generateQuizFromAI(this.fastify.config.GEMINI_API_KEY, {
+        return generateQuizFromAI(this.fastify.config.GROQ_API_KEY, {
             ...rest,
             categoryName: category.name,
         })

@@ -8,7 +8,7 @@ const schema = {
   required: [
     'DATABASE_URL', 
     'PORT', 
-    'GEMINI_API_KEY', 
+    'GROQ_API_KEY',
     "SUPABASE_URL",
     "SUPABASE_KEY",
     "SUPABASE_BUCKET",
@@ -19,11 +19,11 @@ const schema = {
     PORT: { type: 'number', default: 3000 },
     DATABASE_URL: { type: 'string' },
     JWT_SECRET: { type: 'string' },
-    GEMINI_API_KEY: {type: 'string'},
     SUPABASE_URL: {type: 'string', minLength: 1},
     SUPABASE_KEY: {type: 'string', minLength: 1},
     SUPABASE_BUCKET: {type: 'string', minLength: 1},
-    REDIS_URL: {type: 'string', minLength: 1}
+    REDIS_URL: {type: 'string', minLength: 1},
+    GROQ_API_KEY: {type: 'string', minLength:1}
   },
 };
 
@@ -34,7 +34,7 @@ declare module 'fastify' {
       PORT: number;
       DATABASE_URL: string;
       JWT_SECRET: string;
-      GEMINI_API_KEY: string;
+      GROQ_API_KEY: string
       SUPABASE_URL: string;
       SUPABASE_KEY: string;
       SUPABASE_BUCKET:string;
