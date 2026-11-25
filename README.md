@@ -34,14 +34,15 @@ Quizzy is a quiz platform where you can pick a topic and play at your own pace, 
 
 - **Explanations:** the correct choice can carry an explanation, so each answer is a small "aha" moment.
 - **Points and bonuses:** correct answers earn the question's points, with a speed bonus for the top 3 fastest players.
-- **Leaderboards:** each session has its own leaderboard, and the app is built toward a weekly global board.
+- **Leaderboards:** each session has its own leaderboard, plus a weekly global board.
 
 ### Host tools
 
 - **Manual quiz creation:** write your own questions and choices, set their order, and build a quiz in the dashboard.
 - **AI quiz generation:** describe a topic and the host gets a set of generated questions. The output is **fully editable before the quiz is created**: reword questions, change or remove choices, fix the correct answer, edit explanations, add or delete questions, and only then save. Nothing generated goes live until the host approves it.
 - **Reusable quizzes:** run the same quiz as many times as you like. Every run is its own session with its own participants and results.
-- **Configurable timer:** set the seconds per question for each session.
+- **Configurable timer:** set seconds per question for each session. Countdowns are server-authoritative and recover after a refresh or reconnect; when time expires, the selected answer is submitted automatically after a short grace period, and both solo and live sessions advance automatically.
+- **Quiz detail page:** open any saved quiz to review play stats and browse questions, including who answered each choice.
 
 ---
 
@@ -57,6 +58,10 @@ Quizzy separates **content** from **play**:
 
 A solo play is simply a session with one participant. A live game moves through `LOBBY` → `ACTIVE` → `FINISHED`.
 
+Question progression is driven by server deadlines rather than browser-only intervals. The client derives remaining time from the persisted question start time and the session's configured seconds per question, then resyncs after a reconnect. Answers submitted after the grace window are rejected, duplicate submissions are ignored, and expired questions advance automatically.
+
+The quiz detail page lives at `/dashboard/quiz/:id`. It reads `GET /quiz/:id/stats` and authenticated `GET /quiz/:id/questions`; answer review during a session uses `GET /session/:id/answers`.
+
 The data model lives in [`apps/server/prisma/schema.prisma`](./apps/server/prisma/schema.prisma). For a visual overview, see [`apps/server/db.dbdiagram`](./apps/server/db.dbdiagram) and [`apps/server/db.dbml`](./apps/server/db.dbml).
 
 ---
@@ -70,6 +75,8 @@ The data model lives in [`apps/server/prisma/schema.prisma`](./apps/server/prism
 | Backend | Fastify 5 |
 | Validation | Zod (shared schemas via `@quizzy/shared`) |
 | Database | PostgreSQL |
+| Cache / rate limiting | Redis |
+| Object storage | Supabase Storage for uploaded images |
 | ORM | Prisma 7 (with the `pg` driver adapter) |
 | Authentication | JWT (`@fastify/jwt`) + bcryptjs |
 | Frontend | React 19 + Vite |
@@ -77,7 +84,7 @@ The data model lives in [`apps/server/prisma/schema.prisma`](./apps/server/prism
 | Data fetching | TanStack Query |
 | Styling / UI | Tailwind CSS v4 + shadcn/ui (Base UI) |
 | HTTP client | Axios |
-| AI generation | Google Gemini (`@google/genai`), reviewed by the host before saving |
+| AI generation | Groq (`groq-sdk`), reviewed by the host before saving |
 
 ---
 
@@ -95,11 +102,11 @@ quizzy/
 │   └── server/              # Fastify API
 │       ├── prisma/          # Schema and migrations
 │       └── src/
-│           ├── modules/     # auth, users, quiz, category, session, ai
-│           ├── plugins/     # Prisma, JWT, query builder
+│           ├── modules/     # auth, users, quiz, category, question, session, ai
+│           ├── plugins/     # Prisma, JWT, Redis cache/rate limit, Supabase uploads, query builder
 │           └── config/      # Environment validation
 ├── packages/
-│   └── shared/              # Zod schemas and shared types
+│   └── shared/              # Zod schemas, timer helpers, and shared types
 ├── turbo.json
 ├── pnpm-workspace.yaml
 └── package.json
@@ -114,7 +121,9 @@ quizzy/
 - **Node.js** 20 or later
 - **pnpm** 10 or later (`corepack enable` is recommended)
 - **PostgreSQL** 14 or later
-- A **Google Gemini API key** for AI quiz generation
+- **Redis** for caching and rate limiting
+- A **Supabase** project with a storage bucket for uploaded images
+- A **Groq API key** for AI quiz generation
 
 ### Installation
 
@@ -142,7 +151,11 @@ NODE_ENV=development
 PORT=3000
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/quizzy"
 JWT_SECRET="change-me"
-GEMINI_API_KEY="your-gemini-api-key"
+GROQ_API_KEY="your-groq-api-key"
+SUPABASE_URL="https://your-project.supabase.co"
+SUPABASE_KEY="your-supabase-key"
+SUPABASE_BUCKET="quizzy"
+REDIS_URL="redis://localhost:6379"
 ```
 
 Optionally, point the client at the API by creating `apps/client/.env`:
@@ -190,7 +203,7 @@ Turbo starts both apps with hot reload:
 ## AI quiz generation
 
 1. The host chooses a topic, difficulty, and number of questions.
-2. The backend asks Google Gemini to produce questions with choices, a correct answer, and an explanation for each.
+2. The backend asks Groq to produce questions with choices, a correct answer, and an explanation for each.
 3. The host reviews the generated draft and can edit, replace, reorder, or delete anything.
 4. Only when the host confirms is the quiz saved, with `source = AI`.
 
@@ -210,6 +223,11 @@ Generated content is a draft, not a final result. The host is always the editor 
 - [x] Per-session leaderboards and top-3 speed bonus
 - [x] Weekly global leaderboard
 - [x] Guest players (join with just a code and nickname)
+- [x] Server-authoritative question timers with reconnect-safe countdowns and auto-advance
+- [x] Auto-submit of the selected answer when time expires
+- [x] Quiz detail page with stats and answer review
+- [x] Redis-backed caching and rate limiting
+- [x] Supabase image uploads
 
 ---
 
