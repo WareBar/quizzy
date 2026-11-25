@@ -997,7 +997,7 @@ const QuestionBuilder = ({
                 <Button variant="ghost" onClick={onBack} className="button">
                     Back
                 </Button>
-                <Button onClick={handleFinish} disabled={!canFinish} className="button">
+                <Button onClick={handleFinish} disabled={!canFinish || isCreating} className="button">
                     {isCreating? "Creating":"Finish"}
                     <Icon name="check" size={18} />
                 </Button>

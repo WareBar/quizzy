@@ -40,7 +40,7 @@ export function SignupPage() {
       setRegistering(false)
 
       console.log(`${firstName} registered succsesfully`)
-      navigate("/dashboard")
+      navigate("/dashboard/home")
     } else {
       console.log(result.error?? "We couldn't sign you in. Check your username and password.")
     }
