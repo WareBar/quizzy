@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { AnsweredByUserSchema } from './user.schema.js';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
 
 export const choiceSortable = [
@@ -65,6 +66,12 @@ export const ChoiceResponseSchema = z.object({
 });
 
 export type ChoiceResponse = z.infer<typeof ChoiceResponseSchema>;
+
+export const ChoiceWithAnswersSchema = ChoiceResponseSchema.extend({
+  answeredBy: z.array(AnsweredByUserSchema),
+});
+
+export type ChoiceWithAnswers = z.infer<typeof ChoiceWithAnswersSchema>;
 
 export const ChoicesResponseSchema = z.array(ChoiceResponseSchema);
 

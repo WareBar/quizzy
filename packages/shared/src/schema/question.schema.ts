@@ -3,6 +3,7 @@ import { CategoryResponseSchema } from './category.schema.js';
 import {
   CreateQuestionChoiceSchema,
   ChoiceResponseSchema,
+  ChoiceWithAnswersSchema,
   PlayChoiceSchema,
 } from './choice.schema.js';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
@@ -81,6 +82,20 @@ export const QuestionsResponseSchema = z.array(QuestionResponseSchema);
 export const QuestionListResponseSchema = createListResponseSchema(QuestionResponseSchema);
 
 export type QuestionListResponse = z.infer<typeof QuestionListResponseSchema>;
+
+export const QuestionWithAnswersResponseSchema = QuestionResponseSchema.extend({
+  choices: z.array(ChoiceWithAnswersSchema),
+});
+
+export type QuestionWithAnswersResponse = z.infer<typeof QuestionWithAnswersResponseSchema>;
+
+export const QuestionWithAnswersListResponseSchema = createListResponseSchema(
+  QuestionWithAnswersResponseSchema,
+);
+
+export type QuestionWithAnswersListResponse = z.infer<
+  typeof QuestionWithAnswersListResponseSchema
+>;
 
 // Question as sent to players during a game
 export const PlayQuestionSchema = QuestionResponseSchema.omit({

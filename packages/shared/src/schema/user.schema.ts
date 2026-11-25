@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
+import { GenericStat } from './stats.schema.js';
 
 export const userSortable = [
   'id',
@@ -111,6 +112,14 @@ export const UserResponseSchema = CreateUserSchema.omit({ password: true }).exte
 
 export type UserResponse = z.infer<typeof UserResponseSchema>;
 
+export const AnsweredByUserSchema = z.object({
+  id: z.uuid(),
+  avatar: z.string().nullable(),
+  username: z.string(),
+});
+
+export type AnsweredByUser = z.infer<typeof AnsweredByUserSchema>;
+
 export const UsersResponseSchema = z.array(UserResponseSchema);
 
 export const UserListResponseSchema = createListResponseSchema(UserResponseSchema);
@@ -132,11 +141,7 @@ export const SuccessMessageSchema = z.object({
 
 
 // stats
-export const UserStats = z.object({
-  label: z.string(),
-  subLabel: z.string(),
-  value: z.string()
-})
+export const UserStats = GenericStat
 
 export const UserStatsList = z.array(UserStats)
 

@@ -61,7 +61,6 @@ export const ServerEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('answer_ack'), payload: z.object({ questionId: z.uuid(), isCorrect: z.boolean(), totalPoints: z.number().int() }) }),
   z.object({ type: z.literal('leaderboard'), payload: z.array(LeaderboardEntrySchema) }),
   z.object({ type: z.literal('session_finished'), payload: z.array(LeaderboardEntrySchema) }),
-  z.object({type : z.literal("timer"), payload: z.object({remaining: z.number()})}),
   z.object({ type: z.literal('error'), payload: z.object({ code: z.string(), detail: z.string() }) }),
 ]);
 export type ServerEvent = z.infer<typeof ServerEventSchema>;

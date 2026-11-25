@@ -5,6 +5,7 @@ import { QuizQuestionResponseSchema } from './quiz-question.schema.js';
 import { UserResponseSchema } from './user.schema.js';
 import { createListResponseSchema, listPaginationSchema } from './pagination.schema.js';
 import { QuizSource } from './enums.schema.js';
+import { GenericStat } from './stats.schema.js';
 
 export const quizSortable = [
   'id',
@@ -116,3 +117,13 @@ export const QuizListWithMetaDataSchema = createListResponseSchema(QuizWithMetaD
 export type QuizListWithMetaData = z.infer<typeof QuizListWithMetaDataSchema>
 
 export type QuizListResponse = z.infer<typeof QuizListResponseSchema>;
+
+
+
+// stats
+export const QuizStats = GenericStat
+
+export const QuizStatsList = z.array(QuizStats)
+
+export type QuizStatsResponse = z.infer<typeof QuizStats>
+export type QuizStatsListResponse = z.infer<typeof QuizStatsList>
