@@ -77,6 +77,7 @@ const quizRoutes: FastifyPluginAsync = async (fastify) => {
     fastify.patch(
         "/:id",
         {
+            onRequest:[fastify.authenticate],
             schema:{
                 params: idParams,
                 body: UpdateQuizSchema,
