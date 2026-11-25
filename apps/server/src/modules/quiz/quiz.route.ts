@@ -3,8 +3,7 @@ import { QuizController } from './quiz.controller.js';
 import { QuizService } from './quiz.service.js';
 import { CategoryService } from '../category/category.service.js';
 
-import { 
-    QuizListResponseSchema,
+import {
     QuizResponseSchema,
     QuizWithSessionResponseSchema,
     UpdateQuizSchema,
@@ -12,15 +11,20 @@ import {
     AiQuizResponseSchema,
     listQuizQuery,
     CreateQuizByModeSchema,
-    QuizListWithMetaDataSchema
+    QuizListWithMetaDataSchema,
+    QuizStatsList,
+    listQuestionQuery,
+    QuestionWithAnswersListResponseSchema,
+    idParams
 } from '@quizzy/shared';
 import { SessionService } from '../session/session.service.js';
-import { idParams } from '@quizzy/shared';
+import { QuestionService } from '../question/question.service.js';
 
 
 const quizRoutes: FastifyPluginAsync = async (fastify) => {
     const sessionService = new SessionService(fastify.prisma)
-    const service = new QuizService(fastify.prisma, sessionService, fastify.cache)
+    const questionService = new QuestionService(fastify.prisma)
+    const service = new QuizService(fastify.prisma, sessionService, questionService, fastify.cache)
     const categoryService = new CategoryService(fastify.prisma, fastify.cache)
     const controller = new QuizController(service, categoryService, fastify)
 
@@ -81,6 +85,32 @@ const quizRoutes: FastifyPluginAsync = async (fastify) => {
                 }
             }
         }, controller.update
+    )
+
+    fastify.get(
+        "/:id/stats",
+        {
+            schema:{
+                params: idParams,
+                response:{
+                    200: QuizStatsList
+                }
+            }
+        }, controller.stats
+    )
+
+    fastify.get(
+        "/:id/questions",
+        {
+            onRequest:[fastify.authenticate],
+            schema:{
+                params:idParams,
+                querystring: listQuestionQuery,
+                response:{
+                    200: QuestionWithAnswersListResponseSchema
+                }
+            },
+        }, controller.questions
     )
 }
 

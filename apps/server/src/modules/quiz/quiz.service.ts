@@ -4,6 +4,7 @@ import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizI
 import { SessionService } from "../session/session.service.js";
 import type { ListArgs } from '../../plugins/query-builder.js';
 import { PAYLOAD_TTL, stableHash, type AppCache } from '../../plugins/cache.js';
+import { QuestionService } from "../question/question.service.js";
 
 const randomPositions = (count: number) => {
     const positions = Array.from({ length: count }, (_, index) => index + 1)
@@ -22,6 +23,7 @@ export class QuizService {
     constructor(
         private prisma: PrismaClient,
         private sessionService: SessionService,
+        private questionService: QuestionService,
         private cache: AppCache,
     ) {}
 
@@ -166,7 +168,6 @@ export class QuizService {
         return updated;
     }
 
-
     async list(args: ListArgs, hostId?: string) {
         const hash = stableHash(args);
         const stamp = hostId
@@ -213,7 +214,6 @@ export class QuizService {
         return value;
     }
 
-
     private async randomQuestionQuiz(categoryId: string, difficulty: DifficultyType){
         const points = DIFFICULTY_POINTS[difficulty]
         const counts = QUESTION_COUNTS[difficulty]
@@ -252,4 +252,78 @@ export class QuizService {
 
     }
 
+    async stats(id:string){
+        const quiz = await this.prisma.quiz.findUnique({
+            where:{
+                id:id
+            },
+            select:{
+                _count:{
+                    select:{
+                        questions:true,
+                        sessions:true,
+                    }
+                },
+                sessions:{
+                    select:{
+                        status:true,
+                        participants:{
+                            select:{
+                                userId:true
+                            }
+                        }
+                    }
+                }
+            }
+        })
+
+        if (!quiz) {
+            throw new NotFoundError('QUIZ_NOT_FOUND', `Quiz with an ID of ${id} not found`)
+        }
+
+        const participantIds = new Set(
+            quiz.sessions.flatMap((session) => session.participants.map((p) => p.userId)),
+        )
+
+        const data = [
+            {
+                label: "Total questions",
+                subLabel: "The number of questions inside the quiz",
+                value: quiz._count.questions
+            },
+            {
+                label: "Total sessions",
+                subLabel: `${quiz.sessions.filter((s)=>s.status === 'FINISHED').length} is marked as FINISHED`,
+                value: quiz._count.sessions
+            },
+            {
+                label: "Unique participants",
+                subLabel: "Accross all sessions",
+                value: participantIds.size
+            },
+
+        ]
+
+        return data
+
+
+    }
+
+
+    async questions(id:string, args:ListArgs){
+        const quiz = await this.prisma.quiz.findUnique({
+            where: { id },
+            select: { id: true },
+        })
+        if (!quiz) {
+            throw new NotFoundError('QUIZ_NOT_FOUND', `Quiz with an ID of ${id} not found`)
+        }
+
+        const where: Prisma.QuestionWhereInput = {
+            ...(args.where as Prisma.QuestionWhereInput | undefined),
+            quizLinks: { some: { quizId: id } },
+        }
+
+        return await this.questionService.list({ ...args, where }, id)
+    }
 }

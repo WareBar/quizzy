@@ -37,10 +37,10 @@ export interface BuildListArgsOptions {
 }
 
 export interface ListArgs {
-  where: Record<string, unknown>;
-  orderBy: Record<string, 'asc' | 'desc'>;
-  take: number;
-  skip: number;
+  where?: Record<string, unknown>;
+  orderBy?: Record<string, 'asc' | 'desc'>;
+  take?: number;
+  skip?: number;
 }
 
 function buildCondition(op: FilterOperator, value: unknown): unknown {
