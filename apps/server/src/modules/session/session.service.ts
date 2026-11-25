@@ -1,6 +1,6 @@
 import { BadRequestError, ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors.js";
 import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { CreateSessionInput, CreateSessionSchema, RoomSnapshot } from "@quizzy/shared";
+import { ANSWER_GRACE_MS, CreateSessionInput, CreateSessionSchema, getQuestionDeadline, RoomSnapshot } from "@quizzy/shared";
 import { randomBytes } from "node:crypto";
 
 const CHARACTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -194,6 +194,42 @@ export class SessionService {
         });
     }
 
+    async advanceQuestion(sessionId: string, expectedIndex: number, expectedStartedAt: string | Date): Promise<'advanced' | 'finished' | null> {
+        const session = await this.prisma.quizSession.findUnique({
+            where: { id: sessionId },
+            include: { quiz: { select: { _count: { select: { questions: true } } } } },
+        });
+
+        if (!session || session.status !== 'ACTIVE' || session.currentQuestionIndex !== expectedIndex || !session.questionStartedAt) {
+            return null;
+        }
+
+        const expectedStarted = expectedStartedAt instanceof Date ? expectedStartedAt : new Date(expectedStartedAt);
+        if (session.questionStartedAt.getTime() !== expectedStarted.getTime()) return null;
+
+        const where = {
+            id: sessionId,
+            status: 'ACTIVE' as const,
+            currentQuestionIndex: expectedIndex,
+            questionStartedAt: expectedStarted,
+        };
+        const next = (session.currentQuestionIndex ?? -1) + 1;
+
+        if (next >= session.quiz._count.questions) {
+            const result = await this.prisma.quizSession.updateMany({
+                where,
+                data: { status: 'FINISHED', endedAt: new Date() },
+            });
+            return result.count === 1 ? 'finished' : null;
+        }
+
+        const result = await this.prisma.quizSession.updateMany({
+            where,
+            data: { currentQuestionIndex: next, questionStartedAt: new Date() },
+        });
+        return result.count === 1 ? 'advanced' : null;
+    }
+
 
     async finish(sessionId: string, hostId) {
         await this.assertSessionStatus(sessionId)
@@ -204,9 +240,25 @@ export class SessionService {
         });
     }
 
+    private async assertAnswerWindow(sessionId: string) {
+        const session = await this.prisma.quizSession.findUnique({
+            where: { id: sessionId },
+            select: { status: true, questionStartedAt: true, secondsPerQuestion: true },
+        });
+        if (!session || session.status !== 'ACTIVE') {
+            throw new ValidationError({ answer: 'session is not active' }, 'SESSION_NOT_ACTIVE', 'Session is not active');
+        }
+
+        const deadline = getQuestionDeadline(session.questionStartedAt, session.secondsPerQuestion);
+        if (deadline === null || Date.now() > deadline + ANSWER_GRACE_MS) {
+            throw new ValidationError({ answer: 'answer window has closed' }, 'ANSWER_WINDOW_CLOSED', 'Time is up for this question');
+        }
+    }
+
     async submitAnswer(sessionId: string, participantId: string, questionId: string, choiceId: string) {
         await this.assertSessionStatus(sessionId)
         await this.assertIsCurrentQuestion(sessionId, questionId)
+        await this.assertAnswerWindow(sessionId)
         console.log(sessionId)
         console.log(questionId)
 
@@ -223,6 +275,11 @@ export class SessionService {
         return this.prisma.$transaction(async (tx) => {
                 // serialize all answer submissions within this session
                 await tx.$queryRaw`SELECT id FROM quiz_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+
+                const existing = await tx.userAnswer.findFirst({
+                    where: { participantId, questionId },
+                });
+                if (existing) return existing;
 
                 const correctSoFar = await tx.userAnswer.count({
                     where: { questionId, isCorrect: true, participant: { sessionId } },
@@ -272,9 +329,22 @@ export class SessionService {
                                 explanation:true, 
                                 answers: {
                                     where: { participant: { sessionId, ...(isHost? {}:{userId}) } }, // host: everyone, player: only theirs
-                                    select: { 
+                                    select: {
                                         totalPoints:true,
-                                        participant: { select: { id: true, nickname: true, userId:true } }
+                                        participant: {
+                                            select: {
+                                                id: true,
+                                                nickname: true,
+                                                userId:true,
+                                                user: {
+                                                    select: {
+                                                        id: true,
+                                                        avatar: true,
+                                                        username: true,
+                                                    },
+                                                },
+                                            },
+                                        }
                                      },
                                 },
                             },
@@ -293,7 +363,14 @@ export class SessionService {
                 choiceText: c.choiceText,
                 isCorrect: c.isCorrect,
                 count: c.answers.length,
-                answeredBy: c.answers.map((a) => ({...a.participant, totalPoints:a.totalPoints})),
+                answeredBy: c.answers.map((a) => ({
+                    id: a.participant.user.id,
+                    avatar: a.participant.user.avatar,
+                    username: a.participant.user.username,
+                    nickname: a.participant.nickname,
+                    userId: a.participant.userId,
+                    totalPoints: a.totalPoints,
+                })),
             })),
         }));
 

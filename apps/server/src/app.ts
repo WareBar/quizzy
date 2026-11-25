@@ -18,6 +18,7 @@ import { AppError } from './errors.js';
 import websocket from '@fastify/websocket';
 import { SessionHub } from './modules/session/session.hub.js';
 import sessionGateway from './modules/session/session.gateway.js';
+import questionTimerPlugin from './modules/session/session.timer.js';
 
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -92,7 +93,8 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
   fastify.register(websocket)
 
   const hub = new SessionHub();
-  fastify.register(sessionGateway, {hub})
+  fastify.register(questionTimerPlugin, { hub })
+  fastify.register(sessionGateway, { hub })
 
   // Autoload every module in modules/ as routes, each in its own encapsulated context
   fastify.register(autoload, {

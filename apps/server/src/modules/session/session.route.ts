@@ -5,7 +5,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 
 const sessionRoutes: FastifyPluginAsyncZod = async (fastify) => {
   const service = new SessionService(fastify.prisma);
-  const controller = new SessionController(service);
+  const controller = new SessionController(service, fastify.questionTimers);
 
   fastify.get(
     '/:joinCode',

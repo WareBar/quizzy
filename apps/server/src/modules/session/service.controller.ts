@@ -1,10 +1,12 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { type JoinType, type idParamsType } from '@quizzy/shared';
 import { SessionService } from './session.service.js';
+import type { SessionTimerService } from './session.timer.js';
 
 export class SessionController {
   constructor(
     private sessionService: SessionService,
+    private questionTimers?: SessionTimerService,
   ) {}
 
   findByJoinCode = async (
@@ -22,6 +24,7 @@ export class SessionController {
   ) => {
     const { id } = request.params;
     await this.sessionService.start(id, request.user.id);
+    await this.questionTimers?.sync(id);
     return this.sessionService.getSnapshot(id);
   };
 
@@ -31,6 +34,7 @@ export class SessionController {
   ) => {
     const { id } = request.params;
     const userId = request.user.id
+    this.questionTimers?.cancel(id);
     await this.sessionService.finish(id, userId);
     return this.sessionService.getSnapshot(id);
   };

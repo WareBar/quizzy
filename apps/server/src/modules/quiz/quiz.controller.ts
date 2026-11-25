@@ -4,7 +4,10 @@ import {
     quizSortable,
     type ListQuizQuery,
     UpdateQuizInput,
-    CreateQuizByModeInput
+    CreateQuizByModeInput,
+    ListQuestionQuery,
+    questionFilters,
+    questionSortable
 } from "@quizzy/shared"
 import { QuizService } from './quiz.service.js';
 import { CategoryService } from '../category/category.service.js';
@@ -31,7 +34,11 @@ export class QuizController {
         request: FastifyRequest<{Body:CreateQuizByModeInput}>,
         reply: FastifyReply
     ) => {
-        return this.quizService.create(request.body, request.user.id)
+        const created = await this.quizService.create(request.body, request.user.id)
+        if (created.session.mode === 'SOLO') {
+            await this.fastify.questionTimers.sync(created.session.id)
+        }
+        return created
     }
 
     update = async (
@@ -82,7 +89,42 @@ export class QuizController {
         });
     };
 
+
+    stats = async (
+        request: FastifyRequest<{Params: idParamsType;}>,
+        reply: FastifyReply
+    ) => {
+        return await this.quizService.stats(request.params.id)
+    }
     
+    questions = async (
+        request: FastifyRequest<{Params:idParamsType, Querystring: ListQuestionQuery}>,
+        reply: FastifyReply
+    ) => {
+        const query = request.query;
+        const args = this.fastify.buildListArgs(query, {
+            filters: questionFilters,
+            sortable: questionSortable,
+            defaultSort: query.sort,
+        });
+
+        const { results, total } = await this.quizService.questions(request.params.id, args)
+
+        const page = query.page;
+        const pageSize = query.page_size;
+        const totalPages = Math.ceil(total / pageSize);
+
+        return reply.send({
+            status: 'success',
+            total,
+            page,
+            page_size: pageSize,
+            total_pages: totalPages,
+            next: page < totalPages ? pageLink(request.url, page + 1, pageSize) : null,
+            previous: page > 1 ? pageLink(request.url, page - 1, pageSize) : null,
+            results,
+        });
+    }
 
 
 }

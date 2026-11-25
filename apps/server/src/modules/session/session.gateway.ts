@@ -8,16 +8,7 @@ import { SessionHub, type SessionClient } from './session.hub.js';
 
 const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, { hub }) => {
   const service = new SessionService(fastify.prisma);
-
-  // shared across every connection so any host socket can clear the active timer
-  const questionTimers = new Map<string, NodeJS.Timeout>();
-
-  // function to clear the question timer of a session socket
-  const clearQuestionTimer = (sessionId: string) => {
-    const t = questionTimers.get(sessionId);
-    if (t) clearInterval(t);
-    questionTimers.delete(sessionId);
-  };
+  const timers = fastify.questionTimers;
 
   fastify.get<{ Params: { joinCode: string, sessionMode:string } }>(
     '/ws/session/:sessionMode/:joinCode',
@@ -52,48 +43,6 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
       let closed = false;
       
       const queue: string[] = [];
-
-      // function to start the question timer
-      //!broadcast the timer countdown to the connected sockets/client
-      //! auto next question when the timer reaches 0 seconds remaining (oh diba?)
-      const startQuestionTimer = (sessionId: string, seconds: number) => {
-        clearQuestionTimer(sessionId);
-        let remaining = seconds;
-
-        // seed the clients with the full duration immediately
-        hub.broadcast(sessionId, { type: 'timer', payload: { remaining } });
-
-        const timer = setInterval(async () => {
-          remaining -= 1;
-
-          if (remaining > 0) {
-            return;
-          }
-
-          clearQuestionTimer(sessionId);
-
-          try {
-            await service.nextQuestion(sessionId, userId);
-            const snapshot = await service.getSnapshot(sessionId);
-
-            if (snapshot.status === 'FINISHED') {
-              hub.broadcast(sessionId, { type: 'session_finished', payload: snapshot.leaderboard });
-            } else {
-              hub.broadcast(sessionId, {
-                type: 'question_started',
-                payload: { ...snapshot.currentQuestion!, startedAt: snapshot.questionStartedAt! },
-              });
-              // keep the countdown going for the next question
-              startQuestionTimer(sessionId, snapshot.secondsPerQuestion);
-            }
-          } catch {
-            // session may have been ended/removed mid-tick
-          }
-        }, 1000);
-
-        questionTimers.set(sessionId, timer);
-      };
-
 
       const send = (event: ServerEvent) => {
         if (client) hub.send(client, event);
@@ -150,19 +99,18 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
             case 'start': {
               if (currentClient.role !== 'host') throw new Error('Only the host can start');
               await service.start(currentSessionId, userId);
-              const snapshot = await service.getSnapshot(currentSessionId);
+              const snapshot = await timers.sync(currentSessionId);
               hub.broadcast(currentSessionId, {
                 type: 'question_started',
                 payload: { ...snapshot.currentQuestion!, startedAt: snapshot.questionStartedAt! },
               });
-              startQuestionTimer(currentSessionId, snapshot.secondsPerQuestion);
               break;
             }
 
             case 'next_question': {
               if (currentClient.role !== 'host') throw new Error('Only the host can advance');
               await service.nextQuestion(currentSessionId, userId);
-              const snapshot = await service.getSnapshot(currentSessionId);
+              const snapshot = await timers.sync(currentSessionId);
 
               if (snapshot.status === 'FINISHED') {
                 hub.broadcast(currentSessionId, { type: 'session_finished', payload: snapshot.leaderboard });
@@ -171,7 +119,6 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
                   type: 'question_started',
                   payload: { ...snapshot.currentQuestion!, startedAt: snapshot.questionStartedAt! },
                 });
-                startQuestionTimer(currentSessionId, snapshot.secondsPerQuestion);
               }
               break;
             }
@@ -201,7 +148,7 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
 
             case 'end': {
               if (currentClient.role !== 'host') throw new Error('Only the host can end');
-              clearQuestionTimer(currentSessionId)
+              timers.cancel(currentSessionId)
               await service.finish(currentSessionId, userId);
               const snapshot = await service.getSnapshot(currentSessionId);
               hub.broadcast(currentSessionId, { type: 'session_finished', payload: snapshot.leaderboard });
@@ -250,7 +197,6 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
 
         hub.remove(sessionId, client.id);
 
-        // stop the countdown only once the last host has left so it doesn't run orphaned
         if (client.participantId) {
           hub.broadcast(
             sessionId,
@@ -285,7 +231,7 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
         return;
       }
 
-      const snapshot = await service.getSnapshot(sessionId);
+      const snapshot = await timers.sync(sessionId);
 
       if (closed) return;
 
