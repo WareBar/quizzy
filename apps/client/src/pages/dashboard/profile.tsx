@@ -18,6 +18,7 @@ import UpdateUserAvatarDialog from "../../components/update-user-avatar-dialog"
 import { useAuth } from "../../context/auth-context"
 import { cn } from "../../lib/utils"
 import api from "../../utils/api"
+import { initials } from "../../utils/initials"
 
 
 type PersonalInfo = {
@@ -199,14 +200,7 @@ const ProfilePage = () => {
   const { user, isLoading, changePassword, fetchUserProfile } = useAuth()
 
   if (isLoading || !user) return null
-    const name = user.username || user.email
-    const initials = name
-      .split(/[\s@._-]+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase() ?? "")
-      .join("")
-
+  const userName = user.username || user.email
 
   const initialPersonalInfo: PersonalInfo = {
     firstName: user?.firstName || "Barry",
@@ -351,7 +345,7 @@ const ProfilePage = () => {
                       className="h-full w-full object-cover"
                     />
                   ) : (
-                    initials
+                    initials(userName)
                   )}
                 </div>
 

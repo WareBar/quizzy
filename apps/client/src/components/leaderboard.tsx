@@ -2,7 +2,7 @@ import type { LeaderboardEntry, LeaderboardList } from "@quizzy/shared"
 import { Heading } from "./ui/heading"
 import Icon from "./icon"
 import { Crown } from "lucide-react"
-import { initials } from "../pages/dashboard/host/session"
+import { initials } from "../utils/initials"
 import { podiumColor } from "../lib/colors"
 
 

@@ -22,16 +22,6 @@ import Confetti from '../../../components/confetti';
 
 
 
-export const initials = (nickname: string) =>
-  nickname
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? '')
-    .join('');
-
-
-
 const SessionPage = () => {
   const { joinCode, sessionMode } = useParams();
   const { user } = useAuth();

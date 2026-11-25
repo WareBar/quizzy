@@ -15,7 +15,7 @@ import { useToast } from "../../hooks/useToast"
 
 export function LoginPage() {
   const {toast} = useToast()
-  const {login, user} = useAuth()
+  const {login} = useAuth()
   const [logging, setLogging] = useState(false)
   const navigate = useNavigate()
   const [username, setUsername] = useState("")
@@ -30,7 +30,7 @@ export function LoginPage() {
     if (result.success){
       setLogging(false)
       toast.success(
-        `${user?.firstName} logged in successfully`,
+        `${username} logged in successfully`,
         'Welcome back quizzier'
       )
       navigate("/dashboard")

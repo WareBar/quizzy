@@ -13,13 +13,13 @@ import HistoryPage from "../pages/dashboard/history";
 import ProfilePage from "../pages/dashboard/profile";
 
 
-
 import GuestRoute from "./guest-route";
 
 import { createBrowserRouter, createRoutesFromElements, Route } from "react-router-dom";
 import AppLayout from "../layouts/AppLayout";
 import ProtectedRoute from "./private-route";
 import HostedQuizzesPage from "../pages/dashboard/quiz/hosted-quizzes";
+import { QuizDetailPage } from "../pages/dashboard/quiz/quiz-detail";
 
 
 export const router = createBrowserRouter(
@@ -49,6 +49,9 @@ export const router = createBrowserRouter(
 
               {/* hosted quiz list */}
               <Route path="/dashboard/hosted-quiz" element={<HostedQuizzesPage/>}/>
+
+              {/* quiz details */}
+              <Route path="/dashboard/quiz/:id" element={<QuizDetailPage/>}/>
             </Route>
 
       </Route>

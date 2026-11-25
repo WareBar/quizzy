@@ -7,6 +7,7 @@ import { Input } from "./ui/input"
 import { Label } from "./ui/label"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs"
 import CardDialogs from "./card-dialog"
+import { initials } from "../utils/initials"
 
 type AvatarSource = "upload" | "link"
 
@@ -61,12 +62,6 @@ const UpdateUserAvatarDialog = ({
   const [error, setError] = useState("")
 
   const name = user?.username || user?.email || "User"
-  const initials = name
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
 
   const previewSrc = source === "upload" ? previewUrl : linkPreviewUrl
   const canSubmit = source === "upload" ? Boolean(selectedFile) : Boolean(linkUrl.trim())
@@ -180,7 +175,7 @@ const UpdateUserAvatarDialog = ({
               aria-label={`Avatar placeholder for ${name}`}
               className="text-4xl font-semibold text-muted-foreground"
             >
-              {initials}
+              {initials(name)}
             </span>
           )}
         </div>

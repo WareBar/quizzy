@@ -1,6 +1,6 @@
 import { Play } from "lucide-react";
 import peekingMascot2 from "../../assets/icons/peek2.png"
-import { initials } from "../../pages/dashboard/host/session";
+import { initials } from "../../utils/initials";
 import Icon from "../icon";
 import { InlineLoader } from "../loading";
 import { Button } from "../ui/button";

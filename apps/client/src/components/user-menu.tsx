@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom"
 import { useAuth } from "../context/auth-context"
 import { cn } from "../lib/utils"
 import { useToast } from "../hooks/useToast"
+import { initials } from "../utils/initials"
 const UserMenu = ({ className }: { className?: string }) => {
   const { user, isLoading, logout } = useAuth()
   const {toast} = useToast()
@@ -12,12 +13,6 @@ const UserMenu = ({ className }: { className?: string }) => {
   if (isLoading || !user) return null
 
   const name = user.username || user.email
-  const initials = name
-    .split(/[\s@._-]+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("")
 
   const handleLogout = () => {
     logout()
@@ -38,7 +33,7 @@ const UserMenu = ({ className }: { className?: string }) => {
           {user.avatar ? (
             <img src={user.avatar} alt="" className="size-full object-cover" />
           ) : (
-            initials
+            initials(name)
           )}
         </span>
       </Menu.Trigger>
