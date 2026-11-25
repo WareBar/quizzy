@@ -63,9 +63,9 @@ const SessionPage = () => {
     return <PageLoader label="Connecting" subLabel={connected ? 'Syncing session...' : 'Opening socket...'} />;
   }
   
-  const TOTAL_SECONDS = 60 * 60 + 20; // 3620
+  const totalSeconds = snapshot.secondsPerQuestion || 1;
 
-  const progress = Math.min(Math.max((timer ?? 0) / TOTAL_SECONDS, 0), 1) * 100;
+  const progress = Math.min(Math.max((timer ?? 0) / totalSeconds, 0), 1) * 100;
 
   return (
     <div className="page dashboard-page">
@@ -173,7 +173,6 @@ const FinishedPage = ({
   // fetch the answer reviews
   const fetchAnswersReview = async (sessionId:string): Promise<QuestionAnswersList> => {
     const result = await api.get(`/session/${sessionId}/answers`)
-    console.log(result.data)
     return QuestionAnswersListSchema.parse(result.data)
   }
 

@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react"
 import QuestionTimer from "./question-timer"
 import { Button } from "../ui/button"
 import { cn } from "../../lib/utils"
@@ -16,36 +16,32 @@ type PlayerSectionProps = {
 
 const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionProps) => {
   const currentQuestionIndex = question.index
-  const [answered, setAnswered] = useState<boolean>(false)
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>()
+  const submittedQuestionRef = useRef<string | null>(null)
 
-  // resets the state when the question is changed
   useEffect(()=>{
-    setAnswered(false)
     setSelectedChoiceId(null)
+    submittedQuestionRef.current = null
   },[currentQuestionIndex])
 
-  // handleSubmit for SOLO use case
-  // it records the answer and call next function(onlly if SOLO, if LIVE, then wait for timer or host to next the question)
-  const handleSubmit = async (e:FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!selectedChoiceId) return;
-    answer(question.id, selectedChoiceId)
-    //only call next if SOLO mode otherwise yea
+  const submitChoice = useCallback((choiceId: string) => {
+    if (submittedQuestionRef.current === question.id) return
+    submittedQuestionRef.current = question.id
+    answer(question.id, choiceId)
+  }, [answer, question.id])
+
+  const handleSubmit = (e:FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (!selectedChoiceId) return
+    submitChoice(selectedChoiceId)
     if (!isLive) next()
   }
 
-  // when timer hits zero, submit the active selectedChoiceId
   useEffect(()=>{
-    if (timer === null) return;
-    if (timer !== 0) return;
+    if (timer !== 0) return
     if (!selectedChoiceId) return
-    if (answered) {
-      answer(question.id, selectedChoiceId)
-    }
-      
-
-  },[timer, selectedChoiceId])
+    submitChoice(selectedChoiceId)
+  },[timer, selectedChoiceId, submitChoice])
 
   return (
     <form
@@ -59,7 +55,7 @@ const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionP
         <QuestionTimer timer={timer} />
       </div>
 
-      <p 
+      <p
       className='flex flex-col items-center mb-5'
       >
         <span className='text-3xl font-bold font-heading mb-2'>{question.questionText}</span>
@@ -78,7 +74,6 @@ const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionP
               aria-pressed={isSelected}
               onClick={() => {
                 setSelectedChoiceId(choice.id)
-                setAnswered(true)
               }}
               className={cn(
                 'group border-b-5',
@@ -88,25 +83,20 @@ const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionP
               )}
             >
               <span
-                className={cn(
-                  'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border-2 text-sm font-bold transition-colors',
-                  isSelected
-                    ? 'border-primary-foreground bg-primary-foreground text-primary'
-                    : 'border-current/30 group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground'
-                )}
+              className={cn(
+                'flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-current/30 group-hover:border-primary group-hover:bg-primary group-hover:text-primary',
+                isSelected &&
+                  'border-primary-foreground bg-primary-foreground text-primary',
+              )}
               >
-                {isSelected ? (
-                  <Check className="h-4 w-4 stroke-3" />
-                ) : (
-                  String.fromCharCode(65 + index)
-                )}
+                {isSelected ? <Check className="h-4 w-4 stroke-3" /> : String.fromCharCode(65 + index)}
               </span>
               <span className="flex-1 whitespace-normal">{choice.choiceText}</span>
             </Button>
           )
         })}
       </div>
-      
+
       {
         <Button
         type='submit'
@@ -117,7 +107,7 @@ const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionP
           <Play/>
         </Button>
       }
-      
+
     </form>
   )
 }

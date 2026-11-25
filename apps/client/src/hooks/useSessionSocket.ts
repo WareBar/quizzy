@@ -1,17 +1,23 @@
-// !Pushes events into the tanstack query cache
-
 import { useEffect, useRef, useState } from 'react';
-import { type RoomSnapshot, type ServerEvent } from '@quizzy/shared';
+import {
+  getQuestionDeadline,
+  getRemainingSeconds,
+  type RoomSnapshot,
+  type ServerEvent,
+} from '@quizzy/shared';
 import { SessionSocket } from '../lib/session-socket';
 import { useToast } from './useToast';
 
-export function useSessionSocket(joinCode: string | undefined, sessionMode:string | undefined,nickname?: string) {
+export function useSessionSocket(joinCode: string | undefined, sessionMode: string | undefined, nickname?: string) {
   const { toast } = useToast();
+  const toastRef = useRef(toast);
+  toastRef.current = toast;
+
   const socketRef = useRef<SessionSocket | null>(null);
   const [snapshot, setSnapshot] = useState<RoomSnapshot | null>(null);
   const [lastEvent, setLastEvent] = useState<ServerEvent | null>(null);
   const [connected, setConnected] = useState(false);
-  const [timer, setTimer] = useState<number | null>(null)
+  const [timer, setTimer] = useState<number | null>(null);
 
   useEffect(() => {
     if (!joinCode) return;
@@ -24,7 +30,6 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
       setLastEvent(event);
 
       if (event.type === 'room_state') setSnapshot(event.payload);
-
 
       if (event.type === 'participant_joined') {
         setSnapshot((prev) =>
@@ -48,7 +53,6 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
           prev ? { ...prev, status: 'ACTIVE', currentQuestion: question, questionStartedAt: startedAt } : prev,
         );
       }
-      
 
       if (event.type === 'leaderboard') {
         setSnapshot((prev) => (prev ? { ...prev, leaderboard: event.payload } : prev));
@@ -59,14 +63,17 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
       }
     });
 
-    socket.connect(joinCode, sessionMode)
-      .then(() => {
-        setConnected(true);
-        if (nickname) socket.send({ type: 'join', nickname });
+    socket
+      .connect(joinCode, sessionMode, {
+        onOpen: () => {
+          setConnected(true);
+          if (nickname) socket.send({ type: 'join', nickname });
+        },
+        onClose: () => setConnected(false),
       })
       .catch((error) => {
         console.error(error);
-        toast.error('Connection failed', 'Could not reach the live session. Please try again.');
+        toastRef.current.error('Connection failed', 'Could not reach the live session. Retrying automatically.');
       });
 
     return () => {
@@ -74,10 +81,8 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
       socket.close();
       setConnected(false);
     };
-  }, [joinCode, nickname]);
+  }, [joinCode, sessionMode, nickname]);
 
-  // Drive the countdown locally from the authoritative question start time so it
-  // updates smoothly (and survives reconnects / missed socket ticks).
   const status = snapshot?.status;
   const questionStartedAt = snapshot?.questionStartedAt;
   const secondsPerQuestion = snapshot?.secondsPerQuestion;
@@ -88,45 +93,56 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode:strin
       return;
     }
 
-    const startedAt = new Date(questionStartedAt).getTime();
+    const deadline = getQuestionDeadline(questionStartedAt, secondsPerQuestion);
+    if (deadline === null) {
+      setTimer(null);
+      return;
+    }
+
+    let intervalId: number | undefined;
 
     const tick = () => {
-      const elapsed = Math.floor((Date.now() - startedAt) / 1000);
-      setTimer(Math.min(secondsPerQuestion, Math.max(0, secondsPerQuestion - elapsed)));
+      const remaining = getRemainingSeconds(questionStartedAt, secondsPerQuestion);
+      setTimer(remaining);
+      if (remaining === 0 && intervalId !== undefined) {
+        window.clearInterval(intervalId);
+        intervalId = undefined;
+      }
     };
 
     tick();
-    const id = window.setInterval(tick, 250);
-    return () => window.clearInterval(id);
+    if (Date.now() >= deadline) return;
+
+    intervalId = window.setInterval(tick, 250);
+    return () => {
+      if (intervalId !== undefined) window.clearInterval(intervalId);
+    };
   }, [status, questionStartedAt, secondsPerQuestion]);
 
-
   const start = () => {
-    socketRef.current?.send({ type: 'start' })
-  }
+    socketRef.current?.send({ type: 'start' });
+  };
 
   const end = () => {
-    socketRef.current?.send({ type: 'end' })
-  }
+    socketRef.current?.send({ type: 'end' });
+  };
 
   const nextQuestion = () => {
-    socketRef.current?.send({ type: 'next_question' })
-  }
+    socketRef.current?.send({ type: 'next_question' });
+  };
 
   const answer = (questionId: string, choiceId: string) => {
-    socketRef.current?.send({ type: 'answer', questionId, choiceId })
-  }
-
-
+    socketRef.current?.send({ type: 'answer', questionId, choiceId });
+  };
 
   return {
     snapshot,
     timer,
     lastEvent,
     connected,
-    start: start,
-    nextQuestion:nextQuestion,
-    end: end,
-    answer: answer,
+    start,
+    nextQuestion,
+    end,
+    answer,
   };
 }

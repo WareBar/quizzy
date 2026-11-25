@@ -1,5 +1,3 @@
-// one socket connection
-
 import {
   ClientEventSchema,
   ServerEventSchema,
@@ -13,29 +11,78 @@ const wsProtocol = isLocal ? 'ws' : 'wss';
 
 type Handler = (event: ServerEvent) => void;
 
+type SocketCallbacks = {
+  onOpen?: () => void;
+  onClose?: () => void;
+  onError?: (error: Error) => void;
+};
+
 export class SessionSocket {
   private ws: WebSocket | null = null;
   private handlers = new Set<Handler>();
+  private joinCode: string | null = null;
+  private sessionMode: string | null = null;
+  private callbacks: SocketCallbacks = {};
+  private reconnectTimer: number | undefined;
+  private closedByClient = false;
 
-  connect(joinCode: string, sessionMode:string) {
+  connect(joinCode: string, sessionMode: string, callbacks: SocketCallbacks = {}) {
+    this.joinCode = joinCode;
+    this.sessionMode = sessionMode;
+    this.callbacks = callbacks;
+    this.closedByClient = false;
+    return this.open();
+  }
+
+  private open(): Promise<void> {
     const token = localStorage.getItem('accessToken') ?? '';
-    const url = `${wsProtocol}://${BACKEND}/ws/session/${sessionMode}/${joinCode}`;
-
-    this.ws = new WebSocket(url, [`bearer.${token}`]);
-    this.ws.onmessage = (message) => {
-      const parsed = ServerEventSchema.safeParse(JSON.parse(message.data));
-      if (!parsed.success) {
-        console.log(parsed.error)
-        return
-      };
-      this.handlers.forEach((handler) => handler(parsed.data));
-    };
+    const url = `${wsProtocol}://${BACKEND}/ws/session/${this.sessionMode}/${this.joinCode}`;
+    const ws = new WebSocket(url, [`bearer.${token}`]);
+    this.ws = ws;
 
     return new Promise<void>((resolve, reject) => {
-      if (!this.ws) return reject(new Error('Socket not created'));
-      this.ws.onopen = () => resolve();
-      this.ws.onerror = () => reject(new Error('WebSocket connection failed'));
+      let settled = false;
+
+      ws.onmessage = (message) => {
+        const parsed = ServerEventSchema.safeParse(JSON.parse(message.data));
+        if (!parsed.success) {
+          console.log(parsed.error);
+          return;
+        }
+        this.handlers.forEach((handler) => handler(parsed.data));
+      };
+
+      ws.onopen = () => {
+        settled = true;
+        this.callbacks.onOpen?.();
+        resolve();
+      };
+
+      ws.onerror = () => {
+        const error = new Error('WebSocket connection failed');
+        if (!settled) {
+          settled = true;
+          reject(error);
+        }
+        this.callbacks.onError?.(error);
+      };
+
+      ws.onclose = () => {
+        if (this.ws === ws) this.ws = null;
+        this.callbacks.onClose?.();
+        if (!this.closedByClient) this.scheduleReconnect();
+      };
     });
+  }
+
+  private scheduleReconnect() {
+    if (this.reconnectTimer !== undefined || this.closedByClient) return;
+    if (!this.joinCode || !this.sessionMode) return;
+
+    this.reconnectTimer = window.setTimeout(() => {
+      this.reconnectTimer = undefined;
+      void this.open().catch(() => undefined);
+    }, 1000);
   }
 
   send(event: ClientEvent) {
@@ -48,6 +95,11 @@ export class SessionSocket {
   }
 
   close() {
+    this.closedByClient = true;
+    if (this.reconnectTimer !== undefined) {
+      window.clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = undefined;
+    }
     this.ws?.close();
     this.ws = null;
     this.handlers.clear();
