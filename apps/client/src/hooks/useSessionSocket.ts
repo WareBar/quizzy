@@ -8,6 +8,13 @@ import {
 import { SessionSocket } from '../lib/session-socket';
 import { useToast } from './useToast';
 
+
+export type AnswerFeedback = {
+  questionId: string;
+  status: 'pending' | 'acked' | 'error';
+  detail?: string;
+};
+
 export function useSessionSocket(joinCode: string | undefined, sessionMode: string | undefined, nickname?: string) {
   const { toast } = useToast();
   const toastRef = useRef(toast);
@@ -18,6 +25,10 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode: stri
   const [lastEvent, setLastEvent] = useState<ServerEvent | null>(null);
   const [connected, setConnected] = useState(false);
   const [timer, setTimer] = useState<number | null>(null);
+
+  const [answerFeedback, setAnswerFeedback] = useState<AnswerFeedback | null>(null);
+  const snapshotRef = useRef(snapshot);
+  snapshotRef.current = snapshot;
 
   useEffect(() => {
     if (!joinCode) return;
@@ -52,6 +63,7 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode: stri
         setSnapshot((prev) =>
           prev ? { ...prev, status: 'ACTIVE', currentQuestion: question, questionStartedAt: startedAt } : prev,
         );
+        setAnswerFeedback((prev) => (prev && prev.questionId !== question.id ? null : prev));
       }
 
       if (event.type === 'leaderboard') {
@@ -61,6 +73,22 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode: stri
       if (event.type === 'session_finished') {
         setSnapshot((prev) => (prev ? { ...prev, status: 'FINISHED', leaderboard: event.payload } : prev));
       }
+
+      if (event.type === 'answer_ack') {
+        setAnswerFeedback((prev) =>
+          prev?.questionId === event.payload.questionId ? { ...prev, status: 'acked' } : prev,
+        );
+      }
+
+      if (event.type === 'error') {
+        toastRef.current.error('Session error', event.payload.detail);
+        setAnswerFeedback((prev) =>
+          prev?.status === 'pending'
+            ? { ...prev, status: 'error', detail: event.payload.detail }
+            : prev,
+        );
+      }
+
     });
 
     socket
@@ -128,10 +156,17 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode: stri
   };
 
   const nextQuestion = () => {
-    socketRef.current?.send({ type: 'next_question' });
+    const snap = snapshotRef.current;
+    if (!snap?.currentQuestion || !snap.questionStartedAt) return;
+    socketRef.current?.send({
+      type: 'next_question',
+      expectedQuestionIndex: snap.currentQuestion.index,
+      expectedStartedAt: snap.questionStartedAt,
+    });
   };
 
   const answer = (questionId: string, choiceId: string) => {
+    setAnswerFeedback({questionId, status:"pending"})
     socketRef.current?.send({ type: 'answer', questionId, choiceId });
   };
 
@@ -144,5 +179,6 @@ export function useSessionSocket(joinCode: string | undefined, sessionMode: stri
     nextQuestion,
     end,
     answer,
+    answerFeedback
   };
 }

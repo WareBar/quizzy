@@ -5,7 +5,7 @@ import {
   type ServerEvent,
 } from '@quizzy/shared';
 
-const BACKEND = import.meta.env.VITE_BACKEND_URL;
+const BACKEND = import.meta.env?.VITE_BACKEND_URL ?? '127.0.0.1:3000';
 const isLocal = BACKEND.startsWith('127.0.0.1') || BACKEND.startsWith('localhost');
 const wsProtocol = isLocal ? 'ws' : 'wss';
 
@@ -25,12 +25,14 @@ export class SessionSocket {
   private callbacks: SocketCallbacks = {};
   private reconnectTimer: number | undefined;
   private closedByClient = false;
+  private pending: ClientEvent[] = [];
 
   connect(joinCode: string, sessionMode: string, callbacks: SocketCallbacks = {}) {
     this.joinCode = joinCode;
     this.sessionMode = sessionMode;
     this.callbacks = callbacks;
     this.closedByClient = false;
+    this.pending = [];
     return this.open();
   }
 
@@ -55,6 +57,10 @@ export class SessionSocket {
       ws.onopen = () => {
         settled = true;
         this.callbacks.onOpen?.();
+        // upon opening, send the pending event to server
+        for (const event of this.pending.splice(0)){
+          ws.send(JSON.stringify(ClientEventSchema.parse(event)))
+        }
         resolve();
       };
 
@@ -86,7 +92,15 @@ export class SessionSocket {
   }
 
   send(event: ClientEvent) {
-    this.ws?.send(JSON.stringify(ClientEventSchema.parse(event)));
+    const parsed = ClientEventSchema.parse(event)
+    const raw = JSON.stringify(parsed)
+    if (this.ws?.readyState === WebSocket.OPEN){
+      this.ws.send(raw)
+      return;
+    }
+    // if the socket is not open, add the event to pending event to sent later
+    if (this.pending.length >= 20) this.pending.shift()
+    this.pending.push(parsed)
   }
 
   on(handler: Handler) {
@@ -96,6 +110,7 @@ export class SessionSocket {
 
   close() {
     this.closedByClient = true;
+    this.pending = [];
     if (this.reconnectTimer !== undefined) {
       window.clearTimeout(this.reconnectTimer);
       this.reconnectTimer = undefined;

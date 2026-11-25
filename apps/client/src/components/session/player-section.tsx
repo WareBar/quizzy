@@ -4,49 +4,68 @@ import { Button } from "../ui/button"
 import { cn } from "../../lib/utils"
 import { Check, Play } from "lucide-react"
 import type { ClientQuestion } from "@quizzy/shared"
+import { type AnswerFeedback } from "../../hooks/useSessionSocket"
+
 
 type PlayerSectionProps = {
   question: ClientQuestion,
   timer: number | null,
   answer: (questionId:string, choiceId:string)=>(void)
   isLive: boolean,
-  next: ()=>void
+  next: ()=>void,
+  answerFeedback?:AnswerFeedback | null
 }
 
 
-const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionProps) => {
+const PlayerSection = ({ question, timer, answer, isLive, next, answerFeedback}: PlayerSectionProps) => {
   const currentQuestionIndex = question.index
   const [selectedChoiceId, setSelectedChoiceId] = useState<string | null>()
-  const submittedQuestionRef = useRef<string | null>(null)
-
+  const submittedRef = useRef<string | null>(null)
+  const autoSubmittedRef = useRef<string | null>(null)
+  
   useEffect(()=>{
     setSelectedChoiceId(null)
-    submittedQuestionRef.current = null
+    submittedRef.current = null
+    autoSubmittedRef.current = null
   },[currentQuestionIndex])
 
+  const answerStatus = answerFeedback?.questionId === question.id ? answerFeedback.status : null
+
+  useEffect(()=>{
+    if (answerStatus === 'error') submittedRef.current = null
+  },[answerStatus])
+
   const submitChoice = useCallback((choiceId: string) => {
-    if (submittedQuestionRef.current === question.id) return
-    submittedQuestionRef.current = question.id
+    if (submittedRef.current === question.id) return false
+    if (answerStatus === 'pending' || answerStatus === 'acked') return false
+    submittedRef.current = question.id
     answer(question.id, choiceId)
-  }, [answer, question.id])
+    return true
+  }, [answer, answerStatus, question.id])
+
 
   const handleSubmit = (e:FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     if (!selectedChoiceId) return
-    submitChoice(selectedChoiceId)
+    if (!submitChoice(selectedChoiceId)) return
     if (!isLive) next()
   }
 
   useEffect(()=>{
-    if (timer !== 0) return
-    if (!selectedChoiceId) return
+    if (timer !== 0 || !selectedChoiceId) return
+    if (autoSubmittedRef.current === question.id) return
+    autoSubmittedRef.current = question.id
     submitChoice(selectedChoiceId)
-  },[timer, selectedChoiceId, submitChoice])
+  },[timer, selectedChoiceId, submitChoice, question.id])
 
   return (
     <form
     onSubmit={handleSubmit}
     >
+      {answerStatus === 'error' && (
+        <p className="text-destructive mt-2">Answer was not recorded. Please retry.</p>
+      )}
+
       <div className="flex justify-between font-bold">
         <p
         className='text-primary'
@@ -100,10 +119,10 @@ const PlayerSection = ({ question, timer, answer, isLive, next }: PlayerSectionP
       {
         <Button
         type='submit'
-        disabled={!selectedChoiceId}
+        disabled={!selectedChoiceId || answerStatus === 'pending' || answerStatus === 'acked'}
         className={`px-3 py-6 mt-5`}
         >
-          <span>{isLive? "Submit":"Next Question"}</span>
+          <span>{answerStatus === 'error' ? 'Retry Answer' : isLive ? 'Submit' : 'Next Question'}</span>
           <Play/>
         </Button>
       }

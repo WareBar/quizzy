@@ -46,7 +46,11 @@ export const ClientEventSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('ready') }),
   z.object({ type: z.literal('answer'), questionId: z.uuid(), choiceId: z.uuid() }),
   z.object({ type: z.literal('start') }),
-  z.object({ type: z.literal('next_question') }),
+  z.object({
+    type: z.literal('next_question'),
+    expectedQuestionIndex: z.number().int().nonnegative(),
+    expectedStartedAt: z.string(),
+  }),
   z.object({ type: z.literal('end') }),
 ]);
 export type ClientEvent = z.infer<typeof ClientEventSchema>;

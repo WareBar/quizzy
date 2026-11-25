@@ -275,6 +275,9 @@ export class SessionService {
         return this.prisma.$transaction(async (tx) => {
                 // serialize all answer submissions within this session
                 await tx.$queryRaw`SELECT id FROM quiz_sessions WHERE id = ${sessionId}::uuid FOR UPDATE`;
+                await this.assertSessionStatus(sessionId)
+                await this.assertIsCurrentQuestion(sessionId, questionId)
+                await this.assertAnswerWindow(sessionId)
 
                 const existing = await tx.userAnswer.findFirst({
                     where: { participantId, questionId },
@@ -298,7 +301,7 @@ export class SessionService {
                     return createdData
                 } catch (e) {
                     console.error('CREATE ANSWER FAILED', e);
-                    throw new ConflictError(e);
+                    throw new ConflictError('ANSWER_CREATE_FAILED', 'Failed to record answer');
                 }
             });
     }   

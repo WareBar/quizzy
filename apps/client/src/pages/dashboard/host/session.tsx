@@ -25,7 +25,7 @@ import Confetti from '../../../components/confetti';
 const SessionPage = () => {
   const { joinCode, sessionMode } = useParams();
   const { user } = useAuth();
-  const { snapshot, connected, timer, start, nextQuestion, end, answer } =
+  const { snapshot, connected, timer, start, nextQuestion, end, answer, answerFeedback } =
     useSessionSocket(joinCode, sessionMode,user?.username);
 
   const isHost = user?.id === snapshot?.sessionHostId
@@ -88,6 +88,7 @@ const SessionPage = () => {
                 question={snapshot.currentQuestion}
                 timer={timer}
                 answer={answer}
+                answerFeedback={answerFeedback}
                 isLive={isLiveSession}
                 next={nextQuestion}
               />

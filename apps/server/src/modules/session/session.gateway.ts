@@ -5,6 +5,7 @@ import { randomUUID } from 'node:crypto';
 import { ClientEventSchema, type ServerEvent } from '@quizzy/shared';
 import { SessionService } from './session.service.js';
 import { SessionHub, type SessionClient } from './session.hub.js';
+import { isAppError } from '../../errors.js';
 
 const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, { hub }) => {
   const service = new SessionService(fastify.prisma);
@@ -109,22 +110,31 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
 
             case 'next_question': {
               if (currentClient.role !== 'host') throw new Error('Only the host can advance');
-              await service.nextQuestion(currentSessionId, userId);
-              const snapshot = await timers.sync(currentSessionId);
+              const advanced = await service.advanceQuestion(
+                currentSessionId,
+                event.expectedQuestionIndex,
+                event.expectedStartedAt,
+              );
+              if (!advanced) break;
 
+              const snapshot = await service.getSnapshot(currentSessionId);
               if (snapshot.status === 'FINISHED') {
                 hub.broadcast(currentSessionId, { type: 'session_finished', payload: snapshot.leaderboard });
-              } else {
+              } else if (snapshot.currentQuestion && snapshot.questionStartedAt) {
                 hub.broadcast(currentSessionId, {
                   type: 'question_started',
-                  payload: { ...snapshot.currentQuestion!, startedAt: snapshot.questionStartedAt! },
+                  payload: { ...snapshot.currentQuestion, startedAt: snapshot.questionStartedAt },
                 });
               }
+              await timers.sync(currentSessionId);
               break;
             }
 
             case 'answer': {
-              if (!currentClient.participantId) throw new Error('Join before answering');
+              if (!currentClient.participantId) {
+                console.log("JOOOOOOOOOOOOOOOOOOOOOOOIN BEFORE ANSWERIIIIIIIIIIIIIIIIING")
+                throw new Error('Join before answering')
+              };
               const answer = await service.submitAnswer(
                 currentSessionId,
                 currentClient.participantId,
@@ -162,7 +172,7 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
           send({
             type: 'error',
             payload: {
-              code: 'SESSION_EVENT_FAILED',
+              code: isAppError(err) ? err.code : 'SESSION_EVENT_FAILED',
               detail: err instanceof Error ? err.message : 'Unknown error',
             },
           });
