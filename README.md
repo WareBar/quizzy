@@ -15,6 +15,7 @@ Quizzy is a quiz platform where you can pick a topic and play at your own pace, 
 - [Tech stack](#tech-stack)
 - [Project structure](#project-structure)
 - [Getting started](#getting-started)
+- [Demo account](#demo-account)
 - [AI quiz generation](#ai-quiz-generation)
 - [Roadmap](#roadmap)
 - [Contributing](#contributing)
@@ -27,7 +28,7 @@ Quizzy is a quiz platform where you can pick a topic and play at your own pace, 
 ### Play your way
 
 - **Solo play:** pick a topic from the dashboard and play at your own pace.
-- **Live quizzes:** a host starts a session, shares a short join code or link, and everyone plays together in real time.
+- **Live quizzes:** a host starts a session, shares a short join code, and signed-in players join together in real time.
 - **A world of topics:** questions are organized by category (science, history, art, music, geography, and more).
 
 ### Learn as you play
@@ -60,6 +61,8 @@ A solo play is simply a session with one participant. A live game moves through 
 
 Question progression is driven by server deadlines rather than browser-only intervals. The client derives remaining time from the persisted question start time and the session's configured seconds per question, then resyncs after a reconnect. Answers submitted after the grace window are rejected, duplicate submissions are ignored, and expired questions advance automatically.
 
+Sessions use HttpOnly cookies for the access and refresh tokens. Refresh tokens rotate on use, and unsafe HTTP requests require an `X-CSRF-Token` header that matches the `csrf_token` cookie. WebSocket connections reuse the access cookie and verify the origin against `CORS_ORIGINS`.
+
 The quiz detail page lives at `/dashboard/quiz/:id`. It reads `GET /quiz/:id/stats` and authenticated `GET /quiz/:id/questions`; answer review during a session uses `GET /session/:id/answers`.
 
 The data model lives in [`apps/server/prisma/schema.prisma`](./apps/server/prisma/schema.prisma). For a visual overview, see [`apps/server/db.dbdiagram`](./apps/server/db.dbdiagram) and [`apps/server/db.dbml`](./apps/server/db.dbml).
@@ -78,7 +81,7 @@ The data model lives in [`apps/server/prisma/schema.prisma`](./apps/server/prism
 | Cache / rate limiting | Redis |
 | Object storage | Supabase Storage for uploaded images |
 | ORM | Prisma 7 (with the `pg` driver adapter) |
-| Authentication | JWT (`@fastify/jwt`) + bcryptjs |
+| Authentication | HttpOnly cookie sessions (JWT access + rotating refresh tokens), CSRF double-submit tokens, and bcryptjs |
 | Frontend | React 19 + Vite |
 | Routing | React Router 7 |
 | Data fetching | TanStack Query |
@@ -150,7 +153,13 @@ Then fill in the values:
 NODE_ENV=development
 PORT=3000
 DATABASE_URL="postgresql://USER:PASSWORD@localhost:5432/quizzy"
-JWT_SECRET="change-me"
+JWT_SECRET="replace-with-a-long-random-secret"
+ACCESS_TOKEN_TTL=15m
+REFRESH_TOKEN_TTL=7d
+CORS_ORIGINS=http://localhost:5173,http://127.0.0.1:5173
+COOKIE_DOMAIN=
+COOKIE_SECURE=false
+COOKIE_SAME_SITE=lax
 GROQ_API_KEY="your-groq-api-key"
 SUPABASE_URL="https://your-project.supabase.co"
 SUPABASE_KEY="your-supabase-key"
@@ -158,15 +167,43 @@ SUPABASE_BUCKET="quizzy"
 REDIS_URL="redis://localhost:6379"
 ```
 
+`ACCESS_TOKEN_TTL`, `REFRESH_TOKEN_TTL`, `CORS_ORIGINS`, and the `COOKIE_*` values have defaults, but setting them explicitly keeps local and deployed behavior aligned.
+
 Optionally, point the client at the API by creating `apps/client/.env`:
 
 ```env
 VITE_BACKEND_URL=127.0.0.1:3000
 ```
 
-> The client prepends `http` for localhost addresses and `https` otherwise, so do not include the protocol in `VITE_BACKEND_URL`.
+> The client prepends `http` for `127.0.0.1`/`localhost` addresses and `https` otherwise. Do not include the protocol, trailing slash, or trailing whitespace in `VITE_BACKEND_URL`.
 
 Never commit your `.env` files.
+
+### Cross-site deployment
+
+The deployed web app and API are on different sites:
+
+| App | Origin |
+|-----|--------|
+| Client | `https://quizzylo.vercel.app` |
+| API | `https://quizzyserver-production-c4124e03.up.railway.app` |
+
+Use these API env values:
+
+```env
+CORS_ORIGINS=https://quizzylo.vercel.app
+COOKIE_SECURE=true
+COOKIE_SAME_SITE=none
+COOKIE_DOMAIN=
+```
+
+And this client env value:
+
+```env
+VITE_BACKEND_URL=quizzyserver-production-c4124e03.up.railway.app
+```
+
+Because the origins differ, browser JavaScript cannot read the API host's `csrf_token` cookie. The client calls `GET /auth/csrf`, keeps the returned token in memory, and sends it as `X-CSRF-Token` on unsafe requests. Login, register, and refresh reuse the existing CSRF token instead of rotating it. This setup still relies on third-party cookies being allowed by the browser.
 
 ### Database setup
 
@@ -188,14 +225,22 @@ Turbo starts both apps with hot reload:
 - API: <http://localhost:3000>
 - Health check: <http://localhost:3000/health>
 
+### Demo account
+
+Use this dummy account to explore the dashboard and test the app:
+
+| Username | Password |
+|----------|----------|
+| `barrydam` | `barrydam123` |
+
 ### Useful commands
 
 | Command | Description |
 |---------|-------------|
 | `pnpm dev` | Run all apps in development mode |
-| `pnpm build` | Build all apps |
-| `pnpm lint` | Lint all apps |
-| `pnpm typecheck` | Type-check all apps |
+| `pnpm build` | Build all apps (client and server type-check as part of the build) |
+| `pnpm lint` | Lint packages that define a `lint` task |
+| `pnpm typecheck` | Type-check packages that define a `typecheck` task |
 | `pnpm --filter @quizzy/server prisma:studio` | Open Prisma Studio |
 
 ---
@@ -214,7 +259,7 @@ Generated content is a draft, not a final result. The host is always the editor 
 ## Roadmap
 
 - [x] Turborepo monorepo with pnpm workspaces and shared Zod schemas
-- [x] Fastify API with Prisma, PostgreSQL, and JWT authentication
+- [x] Fastify API with Prisma, PostgreSQL, and cookie-based JWT sessions
 - [x] Frontend shell: landing page, auth, dashboard, and profile
 - [x] Manual quiz creation with the question builder
 - [x] AI quiz generation wired into the host review flow
