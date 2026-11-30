@@ -77,6 +77,7 @@ const SessionPage = () => {
               next={nextQuestion}
               end={end}
               snapshot={snapshot}
+              connected={connected}
             />
           ) : (
             snapshot.currentQuestion &&
