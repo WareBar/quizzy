@@ -1,63 +1,112 @@
-import axios from "axios";
+import axios, { type InternalAxiosRequestConfig } from 'axios';
+import type { CsrfResponse } from '@quizzy/shared';
 
 const API_URL = import.meta.env.VITE_BACKEND_URL;
-const isLocalhost = API_URL.startsWith("127.0.0.1") || API_URL.startsWith("localhost");
-const protocol = isLocalhost ? "http" : "https";
+const isLocalhost = API_URL.startsWith('127.0.0.1') || API_URL.startsWith('localhost');
+const protocol = isLocalhost ? 'http' : 'https';
+
+export const CSRF_COOKIE = 'csrf_token';
+export const AUTH_EXPIRED_EVENT = 'quizzy:auth-expired';
 
 const api = axios.create({
   baseURL: `${protocol}://${API_URL}`,
-  headers: { "Content-Type": "application/json" },
+  withCredentials: true,
+  headers: { 'Content-Type': 'application/json' },
 });
 
-api.interceptors.request.use(
-  (config) => {
-    const accessToken = localStorage.getItem("accessToken");
-    if (accessToken) {
-      config.headers["Authorization"] = `Bearer ${accessToken}`;
-    }
-    return config;
-  },
-  (error) => Promise.reject(error)
-);
+type RetryableRequest = InternalAxiosRequestConfig & { _retry?: boolean };
+
+function readCookie(name: string): string | null {
+  if (typeof document === 'undefined') return null;
+  const prefix = `${encodeURIComponent(name)}=`;
+  const cookie = document.cookie
+    .split(';')
+    .map((value) => value.trim())
+    .find((value) => value.startsWith(prefix));
+  return cookie ? decodeURIComponent(cookie.slice(prefix.length)) : null;
+}
+
+function isAuthEndpoint(url: string | undefined): boolean {
+  if (!url) return false;
+  return (
+    url.startsWith('/auth/login') ||
+    url.startsWith('/auth/register') ||
+    url.startsWith('/auth/refresh') ||
+    url.startsWith('/auth/logout') ||
+    url.startsWith('/auth/csrf') ||
+    url.startsWith('/auth/google')
+  );
+}
+
+let csrfRequest: Promise<string> | null = null;
+
+export function ensureCsrfCookie(): Promise<string> {
+  const existing = readCookie(CSRF_COOKIE);
+  if (existing) return Promise.resolve(existing);
+
+  if (!csrfRequest) {
+    csrfRequest = api
+      .get<CsrfResponse>('/auth/csrf')
+      .then((response) => response.data.csrfToken ?? readCookie(CSRF_COOKIE) ?? '')
+      .finally(() => {
+        csrfRequest = null;
+      });
+  }
+
+  return csrfRequest;
+}
+
+let refreshRequest: Promise<boolean> | null = null;
+
+export function refreshSession(): Promise<boolean> {
+  if (!refreshRequest) {
+    refreshRequest = ensureCsrfCookie()
+      .then(() => api.post('/auth/refresh'))
+      .then(() => true)
+      .catch(() => false)
+      .finally(() => {
+        refreshRequest = null;
+      });
+  }
+
+  return refreshRequest;
+}
+
+api.interceptors.request.use((config) => {
+  const csrfToken = readCookie(CSRF_COOKIE);
+  if (csrfToken) {
+    config.headers['X-CSRF-Token'] = csrfToken;
+  }
+  return config;
+});
 
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
-    const originalRequest = error.config;
+    const originalRequest = error.config as RetryableRequest | undefined;
 
-    // Handle token refresh
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    if (
+      error.response?.status === 401 &&
+      originalRequest &&
+      !originalRequest._retry &&
+      !isAuthEndpoint(originalRequest.url)
+    ) {
       originalRequest._retry = true;
 
-      const refreshToken = localStorage.getItem("refreshToken");
-      if (refreshToken) {
-        try {
-          const response = await api.post("/auth/token/refresh/", { refresh: refreshToken });
-          const newAccessToken = response.data.access;
-          localStorage.setItem("accessToken", newAccessToken);
+      if (await refreshSession()) {
+        return api(originalRequest);
+      }
 
-          originalRequest.headers["Authorization"] = `Bearer ${newAccessToken}`;
-          return api(originalRequest);
-        } catch (refreshError) {
-          localStorage.removeItem("accessToken");
-          localStorage.removeItem("refreshToken");
-          return Promise.reject(new Error("Session expired. Please login again."));
-        }
-      } else {
-        localStorage.removeItem("accessToken");
-        localStorage.removeItem("refreshToken");
-        return Promise.reject(new Error("No refresh token available. Please login again."));
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
       }
     }
 
-    // **DRY descriptive error messages**
     if (!error.response) {
-      // Network or server is down
-      return Promise.reject(new Error("Network error: Unable to reach server"));
-    } else {
-      // Server responded with a status code  
-      return Promise.reject(error.response.data);
+      return Promise.reject(new Error('Network error: Unable to reach server'));
     }
+
+    return Promise.reject(error.response.data);
   }
 );
 

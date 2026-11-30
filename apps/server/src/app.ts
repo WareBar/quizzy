@@ -8,11 +8,13 @@ import prismaPlugin from './plugins/prisma.js';
 import redisPlugin from "./plugins/redis.js"
 import cachePlugin from "./plugins/cache.js"
 import rateLimitPlugin from "./plugins/rate-limit.js"
+import cookiePlugin from '@fastify/cookie';
+import csrfPlugin from './plugins/csrf.js';
 import jwtPlugin from './plugins/jwt.js';
 import queryBuilderPlugin from './plugins/query-builder.js';
 import fileUploadPlugin from './plugins/file-upload.js';
 import { validatorCompiler, serializerCompiler, ZodTypeProvider } from "fastify-type-provider-zod";
-import cors from '@fastify/cors'
+import corsPlugin from './plugins/cors.js';
 import { AppError } from './errors.js';
 
 import websocket from '@fastify/websocket';
@@ -66,18 +68,10 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
         detail: 'Something went wrong',
     })
 })
-  fastify.register(cors, {
-    origin: ['http://localhost:5173', 'http://127.0.0.1:5173'],
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization'],
-    exposedHeaders: [
-      'retry-after',
-      'x-ratelimit-limit',
-      'x-ratelimit-remaining',
-      'x-ratelimit-reset',
-    ],
-  })
   fastify.register(envPlugin);
+  fastify.register(corsPlugin);
+  fastify.register(cookiePlugin);
+  fastify.register(csrfPlugin);
   fastify.register(redisPlugin)
   fastify.register(cachePlugin)
   fastify.register(rateLimitPlugin)
