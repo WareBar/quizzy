@@ -38,16 +38,27 @@ function isAuthEndpoint(url: string | undefined): boolean {
   );
 }
 
+let csrfToken: string | null = null;
 let csrfRequest: Promise<string> | null = null;
 
+export function resetCsrfToken(): void {
+  csrfToken = null;
+}
+
 export function ensureCsrfCookie(): Promise<string> {
-  const existing = readCookie(CSRF_COOKIE);
-  if (existing) return Promise.resolve(existing);
+  const existing = csrfToken || readCookie(CSRF_COOKIE);
+  if (existing) {
+    csrfToken = existing;
+    return Promise.resolve(existing);
+  }
 
   if (!csrfRequest) {
     csrfRequest = api
       .get<CsrfResponse>('/auth/csrf')
-      .then((response) => response.data.csrfToken ?? readCookie(CSRF_COOKIE) ?? '')
+      .then((response) => {
+        csrfToken = response.data.csrfToken ?? readCookie(CSRF_COOKIE) ?? '';
+        return csrfToken;
+      })
       .finally(() => {
         csrfRequest = null;
       });
@@ -72,10 +83,12 @@ export function refreshSession(): Promise<boolean> {
   return refreshRequest;
 }
 
-api.interceptors.request.use((config) => {
-  const csrfToken = readCookie(CSRF_COOKIE);
-  if (csrfToken) {
-    config.headers['X-CSRF-Token'] = csrfToken;
+api.interceptors.request.use(async (config) => {
+  if (config.url?.includes('/auth/csrf')) return config;
+
+  const token = csrfToken || (await ensureCsrfCookie());
+  if (token) {
+    config.headers['X-CSRF-Token'] = token;
   }
   return config;
 });

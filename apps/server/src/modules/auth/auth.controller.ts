@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import { UnauthorizedError } from '../../errors.js';
 import { AuthService } from './auth.service.js';
-import { REFRESH_COOKIE } from './auth.constants.js';
+import { CSRF_COOKIE, REFRESH_COOKIE } from './auth.constants.js';
 import {
   clearAuthCookies,
   createOpaqueToken,
@@ -18,7 +18,7 @@ export class AuthController {
     reply: FastifyReply
   ) => {
     const user = await this.authService.register(request.body);
-    await this.issueSession(reply, user);
+    await this.issueSession(request, reply, user);
     return reply.code(201).send(user);
   };
 
@@ -27,7 +27,7 @@ export class AuthController {
     reply: FastifyReply
   ) => {
     const user = await this.authService.validateCredentials(request.body);
-    await this.issueSession(reply, user);
+    await this.issueSession(request, reply, user);
     return reply.send(user);
   };
 
@@ -39,7 +39,7 @@ export class AuthController {
 
     const { user, refreshToken: nextRefreshToken } =
       await this.authService.rotateRefreshSession(refreshToken);
-    await this.issueSession(reply, user, nextRefreshToken);
+    await this.issueSession(request, reply, user, nextRefreshToken);
     return reply.send(user);
   };
 
@@ -57,6 +57,7 @@ export class AuthController {
   };
 
   private async issueSession(
+    request: FastifyRequest,
     reply: FastifyReply,
     user: UserResponse,
     existingRefreshToken?: string
@@ -67,7 +68,7 @@ export class AuthController {
     setAuthCookies(reply, this.fastify.config, {
       accessToken: this.authService.signAccessToken(user),
       refreshToken,
-      csrfToken: createOpaqueToken(),
+      csrfToken: request.cookies[CSRF_COOKIE] ?? createOpaqueToken(),
     });
   }
 }

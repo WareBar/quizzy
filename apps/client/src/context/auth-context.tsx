@@ -17,6 +17,7 @@ import api, {
   AUTH_EXPIRED_EVENT,
   ensureCsrfCookie,
   refreshSession,
+  resetCsrfToken,
 } from '../utils/api';
 
 interface AuthProviderProps {
@@ -64,6 +65,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const [isLoading, setIsLoading] = useState(true);
 
   const clearAuthState = useCallback(() => {
+    resetCsrfToken();
     setIsAuthenticated(false);
     setUser(null);
   }, []);
