@@ -1,29 +1,73 @@
-import type { FastifyRequest, FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { UnauthorizedError } from '../../errors.js';
 import { AuthService } from './auth.service.js';
-import {CreateUserInput, AuthLoginInput } from '@quizzy/shared';
-
+import { REFRESH_COOKIE } from './auth.constants.js';
+import {
+  clearAuthCookies,
+  createOpaqueToken,
+  setAuthCookies,
+  setCsrfCookie,
+} from './auth.cookies.js';
+import type { AuthLoginInput, CreateUserInput, UserResponse } from '@quizzy/shared';
 
 export class AuthController {
-  constructor(private authService: AuthService, private fastify: FastifyRequest['server']) {}
+  constructor(private authService: AuthService, private fastify: FastifyInstance) {}
 
   register = async (
     request: FastifyRequest<{ Body: CreateUserInput }>,
     reply: FastifyReply
   ) => {
     const user = await this.authService.register(request.body);
-    const token = await reply.jwtSign({ id: user.id, email: user.email });
-    return reply.code(201).send({ token });
+    await this.issueSession(reply, user);
+    return reply.code(201).send(user);
   };
 
-
-  
   login = async (
     request: FastifyRequest<{ Body: AuthLoginInput }>,
     reply: FastifyReply
   ) => {
     const user = await this.authService.validateCredentials(request.body);
-
-    const token = await reply.jwtSign({ id: user.id, email: user.email });
-    return reply.send({ token});
+    await this.issueSession(reply, user);
+    return reply.send(user);
   };
+
+  refresh = async (request: FastifyRequest, reply: FastifyReply) => {
+    const refreshToken = request.cookies[REFRESH_COOKIE];
+    if (!refreshToken) {
+      throw new UnauthorizedError('INVALID_REFRESH_TOKEN', 'Refresh token is missing');
+    }
+
+    const { user, refreshToken: nextRefreshToken } =
+      await this.authService.rotateRefreshSession(refreshToken);
+    await this.issueSession(reply, user, nextRefreshToken);
+    return reply.send(user);
+  };
+
+  logout = async (request: FastifyRequest, reply: FastifyReply) => {
+    const refreshToken = request.cookies[REFRESH_COOKIE];
+    if (refreshToken) await this.authService.revokeRefreshSession(refreshToken);
+    clearAuthCookies(reply, this.fastify.config);
+    return reply.code(204).send();
+  };
+
+  csrf = async (_request: FastifyRequest, reply: FastifyReply) => {
+    const csrfToken = createOpaqueToken();
+    setCsrfCookie(reply, this.fastify.config, csrfToken);
+    return reply.send({ csrfToken });
+  };
+
+  private async issueSession(
+    reply: FastifyReply,
+    user: UserResponse,
+    existingRefreshToken?: string
+  ) {
+    const refreshToken =
+      existingRefreshToken ?? (await this.authService.createRefreshSession(user.id));
+
+    setAuthCookies(reply, this.fastify.config, {
+      accessToken: this.authService.signAccessToken(user),
+      refreshToken,
+      csrfToken: createOpaqueToken(),
+    });
+  }
 }

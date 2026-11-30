@@ -6,6 +6,7 @@ import { ClientEventSchema, type ServerEvent } from '@quizzy/shared';
 import { SessionService } from './session.service.js';
 import { SessionHub, type SessionClient } from './session.hub.js';
 import { isAppError } from '../../errors.js';
+import { ACCESS_COOKIE } from '../auth/auth.constants.js';
 
 const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, { hub }) => {
   const service = new SessionService(fastify.prisma);
@@ -16,15 +17,20 @@ const sessionGateway: FastifyPluginAsync<{ hub: SessionHub }> = async (fastify, 
     {
       websocket: true,
       preValidation: async (request, reply) => {
-        const header = request.headers['sec-websocket-protocol'];
-        const protocols = (Array.isArray(header) ? header : [header ?? ''])
-          .flatMap((value) => value.split(','))
+        const origin = request.headers.origin;
+        const allowedOrigins = fastify.config.CORS_ORIGINS.split(',')
           .map((value) => value.trim())
           .filter(Boolean);
 
-        const bearer = protocols.find((protocol) => protocol.startsWith('bearer.'));
-        const token = bearer?.slice('bearer.'.length);
+        if (
+          typeof origin === 'string' &&
+          origin.length > 0 &&
+          !allowedOrigins.includes(origin)
+        ) {
+          return reply.code(403).send({ code: 'FORBIDDEN', detail: 'Origin not allowed' });
+        }
 
+        const token = request.cookies[ACCESS_COOKIE];
         if (!token) return reply.code(401).send({ code: 'UNAUTHORIZED', detail: 'Missing token' });
         try {
           request.user = fastify.jwt.verify(token);

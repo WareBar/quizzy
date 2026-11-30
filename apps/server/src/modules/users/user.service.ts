@@ -189,6 +189,11 @@ export class UserService {
       data: {password: hashedNewPassword}
     })
 
+    await this.prisma.refreshSession.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt: new Date() },
+    });
+
     await this.cache.bumpStamp(PROFILE_NS, userId);
 
     return {

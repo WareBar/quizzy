@@ -4,6 +4,7 @@ import {
   type ClientEvent,
   type ServerEvent,
 } from '@quizzy/shared';
+import { refreshSession } from '../utils/api';
 
 const BACKEND = import.meta.env?.VITE_BACKEND_URL ?? '127.0.0.1:3000';
 const isLocal = BACKEND.startsWith('127.0.0.1') || BACKEND.startsWith('localhost');
@@ -25,6 +26,7 @@ export class SessionSocket {
   private callbacks: SocketCallbacks = {};
   private reconnectTimer: number | undefined;
   private closedByClient = false;
+  private needsRefresh = false;
   private pending: ClientEvent[] = [];
 
   connect(joinCode: string, sessionMode: string, callbacks: SocketCallbacks = {}) {
@@ -36,10 +38,14 @@ export class SessionSocket {
     return this.open();
   }
 
-  private open(): Promise<void> {
-    const token = localStorage.getItem('accessToken') ?? '';
+  private async open(): Promise<void> {
+    if (this.needsRefresh) {
+      await refreshSession();
+      this.needsRefresh = false;
+    }
+
     const url = `${wsProtocol}://${BACKEND}/ws/session/${this.sessionMode}/${this.joinCode}`;
-    const ws = new WebSocket(url, [`bearer.${token}`]);
+    const ws = new WebSocket(url);
     this.ws = ws;
 
     return new Promise<void>((resolve, reject) => {
@@ -56,6 +62,7 @@ export class SessionSocket {
 
       ws.onopen = () => {
         settled = true;
+        this.needsRefresh = false;
         this.callbacks.onOpen?.();
         // upon opening, send the pending event to server
         for (const event of this.pending.splice(0)){
@@ -66,6 +73,7 @@ export class SessionSocket {
 
       ws.onerror = () => {
         const error = new Error('WebSocket connection failed');
+        this.needsRefresh = true;
         if (!settled) {
           settled = true;
           reject(error);
