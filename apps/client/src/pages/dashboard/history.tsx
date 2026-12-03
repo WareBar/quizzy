@@ -68,7 +68,7 @@ const HistoryPage = () => {
 
       <div className="grid grid-cols-4 gap-5">
 
-          <div className="col-span-3">
+          <div className="col-span-4 md:col-span-3">
 
             <ComponentWrapper
               data={categoriesAnswered.data}
@@ -96,7 +96,7 @@ const HistoryPage = () => {
 
           </div>
 
-          <div className="md:col-span-1">
+          <div className="col-span-4 md:col-span-1">
             <ComponentWrapper
               data={categoryInsight.data}
               isLoading={categoryInsight.isLoading}

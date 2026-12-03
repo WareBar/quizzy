@@ -72,7 +72,7 @@ const LeaderboardSection = ({leaderboard, label, variant = "live"}:{leaderboard:
               podiumOrder.map((player, index)=>{
                 const rank = topThree.indexOf(player) // 0 = 1st, 1 = 2nd, 2 = 3rd
                 return (
-                  <div className="w-full mb-4">
+                  <div key={player.participantId} className="w-full mb-4">
 
                       {/* avatar */}
                       <div className="">

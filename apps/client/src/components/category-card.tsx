@@ -25,8 +25,8 @@ export default function CategoryCard({
                 <h3 className="font-heading text-2xl capitalize leading-tight">
                     {category.name}
                 </h3>
-                <span className="text-[13px] leading-relaxed text-muted-foreground">
-                    {category.description}
+                <span className="line-clamp-2 min-h-[2lh] text-[13px] leading-relaxed text-muted-foreground">
+                {category.description}
                 </span>
             </div>
 
