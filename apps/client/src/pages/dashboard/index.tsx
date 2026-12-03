@@ -352,7 +352,7 @@ const CategoryList = ({size}:{size:number}) => {
                                 return (
                                     <div
                                     key={`${showAll}-${category.id}`}
-                                    className="animate-[popIn_0.45s_ease-out_both]"
+                                    className="animate-[popIn_0.45s_ease-out_both] "
                                     style={{ animationDelay: `${index * 60}ms` }}
                                     >
                                         <CategoryCard

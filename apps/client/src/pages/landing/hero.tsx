@@ -10,13 +10,13 @@ const HeroPage = () => {
     <div className="">
 
       <section className="hero">
-        <div className="h-120 w-120">
-          <img
-          className="h-full w-full object-contain"
-          src={chibi} alt="chibi-mascot" />
-        </div>
-
-
+<div className="mx-auto aspect-square w-full max-w-72 sm:max-w-96 lg:max-w-120">
+  <img
+    className="h-full w-full object-contain"
+    src={chibi}
+    alt="chibi-mascot"
+  />
+</div>
 
         <div className="hero-copy">
           <Heading level={1}>Big questions.<br /><em>Bright moments.</em></Heading>

@@ -20,7 +20,9 @@ const AnswersReviewSection = ({userId, isHost, data}:{ userId:string, isHost:boo
 
 
             return (
-              <div className={
+              <div
+              key={question.id}
+              className={
                 cn(
                   "p-5 rounded-md bg-card text-card-foreground w-full border-2 border-b-8 ",
                   answeredCount > 0? "border-success":"border-error"
