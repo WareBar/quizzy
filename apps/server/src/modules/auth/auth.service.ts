@@ -5,9 +5,11 @@ import type { PrismaClient } from '../../generated/prisma/client.js';
 import {
   AuthLoginSchema,
   CreateUserSchema,
+  GoogleProfileSchema,
   type AuthLoginInput,
   type CreateUserInput,
   type UserResponse,
+  type GoogleProfileInput
 } from '@quizzy/shared';
 import { ConflictError, UnauthorizedError } from '../../errors.js';
 import { toUserResponse } from '../users/user.mapper.js';
@@ -42,7 +44,8 @@ export class AuthService {
       where: { username: data.username },
     });
 
-    const valid = user && (await bcrypt.compare(data.password, user.password));
+    const valid = user?.password ? await bcrypt.compare(data.password, user.password) : false;
+    
     if (!user || !valid) {
       throw new UnauthorizedError(
         'INVALID_CREDENTIALS',
@@ -52,6 +55,47 @@ export class AuthService {
 
     return toUserResponse(user);
   }
+
+
+  // google login
+  async googleLogin(input: unknown): Promise<UserResponse>{
+    const parsed = GoogleProfileSchema.safeParse(input)
+
+    if (!parsed.success) {
+      throw new UnauthorizedError('INVALID_GOOGLE_PROFILE', 'Google account could not be verified');
+    }
+
+    const profile: GoogleProfileInput = parsed.data
+
+
+    const existing = await this.prisma.user.findUnique({
+      where:{googleId:profile.sub}
+    })
+    
+    if (existing) return toUserResponse(existing)
+
+
+    try{
+      const user = await this.prisma.user.create({
+        data:{
+          googleId: profile.sub,
+          email: profile.email,
+          username: `user_${randomUUID().replaceAll('-','').slice(0,12)}`,
+          firstName: profile.given_name ?? null,
+          lastName: profile.family_name ?? null,
+          avatar: profile.picture ?? null,
+        },
+      });
+      return toUserResponse(user)
+    } catch(error: any){
+      if (error.code === 'P2002') {
+        throw new ConflictError('USER_EXISTS', 'An account with this email already exists');
+      }
+      throw error;
+    }
+
+  }
+
 
   async findUserById(userId: string): Promise<UserResponse> {
     const user = await this.prisma.user.findUnique({ where: { id: userId } });

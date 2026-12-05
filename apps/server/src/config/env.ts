@@ -13,7 +13,8 @@ const schema = {
     "SUPABASE_URL",
     "SUPABASE_KEY",
     "SUPABASE_BUCKET",
-    "REDIS_URL"
+    "REDIS_URL",
+    "GOOGLE_CLIENT_ID"
   ],
   properties: {
     NODE_ENV: { type: 'string', default: 'development' },
@@ -33,7 +34,8 @@ const schema = {
     SUPABASE_KEY: {type: 'string', minLength: 1},
     SUPABASE_BUCKET: {type: 'string', minLength: 1},
     REDIS_URL: {type: 'string', minLength: 1},
-    GROQ_API_KEY: {type: 'string', minLength:1}
+    GROQ_API_KEY: {type: 'string', minLength:1},
+    GOOGLE_CLIENT_ID: {type: 'string', minLength:1}
   },
 };
 
@@ -55,6 +57,7 @@ declare module 'fastify' {
       SUPABASE_KEY: string;
       SUPABASE_BUCKET:string;
       REDIS_URL: string;
+      GOOGLE_CLIENT_ID: string
     };
   }
 }
