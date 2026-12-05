@@ -4,11 +4,12 @@ import Navigation from "../components/navigation";
 import Footer from "../components/footer";
 import { Button } from "../components/ui/button";
 import UserMenu from "../components/user-menu";
+import { useAuth } from "../context/auth-context";
 
 
 
 const AppLayout = () => {
-
+    const {isAuthenticated} = useAuth()
     const landingNavigation = [
             { name: "why quizzy", to: "/" },
             { name: "leadearboards", to: "/" },
@@ -44,7 +45,7 @@ const AppLayout = () => {
         children={
             <div className="flex gap-2">
                 {
-                    isDashboard? (
+                    isAuthenticated? (
                         <UserMenu />
                     ):(
                         <div className="flex gap-2 h-10">

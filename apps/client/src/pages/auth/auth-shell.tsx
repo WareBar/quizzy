@@ -230,9 +230,6 @@ export default function AuthShell() {
         </aside>
 
         <div className="flex w-full min-w-0 flex-col justify-center p-6 sm:p-8 lg:flex-1 lg:border-l lg:border-border lg:p-10">
-          <div className="mb-6 flex items-center gap-3 lg:hidden">
-            <span className="text-xl font-black tracking-tight text-foreground">Quizzy</span>
-          </div>
           <Outlet />
         </div>
       </div>

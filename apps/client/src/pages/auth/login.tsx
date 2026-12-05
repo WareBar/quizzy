@@ -23,10 +23,10 @@ export function LoginPage() {
   const [password, setPassword] = useState("")
 
   const handleSubmit = async(e: React.FormEvent<HTMLFormElement>)=> {
-    setLogging(true)
     e.preventDefault()
     // Replace with your real authentication call
     if (!username || !password) return
+    setLogging(true)
     const result = await login(username, password)
     if (result.success){
       setLogging(false)
@@ -34,7 +34,7 @@ export function LoginPage() {
         `${username} logged in successfully`,
         'Welcome back quizzier'
       )
-      navigate("/dashboard")
+      navigate("/dashboard/home")
     } else{
       toast.error(result.error?.code ?? "UNKNOWN", result.error?.detail)
     }
@@ -42,7 +42,7 @@ export function LoginPage() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="w-full">
+    <form onSubmit={handleSubmit} className="mx-auto w-full max-w-[400px]">
       <div>
         <Heading level={2} className="mt-3 text-[clamp(28px,4vw,36px)]">
           Sign in to your account

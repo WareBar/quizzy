@@ -1,6 +1,5 @@
 import {Heading} from "../../components/ui/heading"
 import Icon from "../../components/icon"
-import { Card } from "../../components/ui/card"
 import { Button } from "../../components/ui/button"
 
 export const leaders = [
@@ -11,29 +10,47 @@ export const leaders = [
 const LeaderBoardsPage = () => {
     return (
         <section className="leaderboard-section" id="leaderboard">
-        <div className="leaderboard-copy">
-            <span className="section-kicker">This week</span>
-            <Heading>Curiosity looks<br />good on you.</Heading>
-            <p>Answer, learn, and find your place among this week’s brightest minds.</p>
-            <Button variant="default" className="button button-dark">
-                Join the challenge
-            </Button>
-        </div>
-        <Card className="leaderboard-card">
-            <div className="board-head">
-                <Heading level={3}>Top players</Heading>
-                <span>Points</span>
+            <div className="leaderboard-masthead">
+                <span className="section-kicker">The weekly standings</span>
+                <span className="leaderboard-issue">Vol. 01 · This week</span>
             </div>
-            {
-                leaders.map((leader, index) => 
-                <div className={`leader-row rank-${index + 1}`} key={leader[0]}>
-                    <span className="rank">{index + 1}</span>
-                    <span className="avatar">{leader[2]}</span>
-                    <strong>{leader[0]}</strong>{index < 3 && <Icon name="trophy" size={18} />}<b>{leader[1]}</b></div>
-                )
-            }
-            <div className="board-more">See the full top 10 <Icon name="arrow" size={16} /></div>
-        </Card>
+
+            <div className="leaderboard-headline">
+                <Heading>Curiosity looks<br />good on you</Heading>
+                <div className="leaderboard-lede">
+                    <p>Answer, learn, and find your place among this week’s brightest minds.</p>
+                    <Button variant="default" className="button button-dark">
+                        Join the challenge
+                        <Icon name="arrow" size={16} />
+                    </Button>
+                </div>
+            </div>
+
+            <ol className="leaderboard-list">
+                {leaders.map((leader, index) => (
+                    <li className={`leaderboard-entry rank-${index + 1}`} key={leader[0]}>
+                        <span className="leaderboard-index">{String(index + 1).padStart(2, '0')}</span>
+                        <span className="avatar">{leader[2]}</span>
+                        <strong className="leaderboard-name">
+                            {leader[0]}
+                            {index === 0 && (
+                                <span className="leaderboard-badge">
+                                    <Icon name="trophy" size={12} /> Leader
+                                </span>
+                            )}
+                        </strong>
+                        <span className="leaderboard-points">
+                            {leader[1]}
+                            <small>pts</small>
+                        </span>
+                    </li>
+                ))}
+            </ol>
+
+            <div className="leaderboard-footer">
+                <span className="leaderboard-caption">Ranked by points earned this week. Updated every Monday.</span>
+                <div className="board-more">See the full top 10 <Icon name="arrow" size={16} /></div>
+            </div>
         </section>
     )
 }
