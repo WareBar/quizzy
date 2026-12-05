@@ -8,6 +8,7 @@ import {Heading} from "../../components/ui/heading"
 import { Input } from "../../components/ui/input"
 import { Label } from "../../components/ui/label"
 import { useAuth } from "../../context/auth-context";
+import GoogleLoginButton from "../../components/google-login-button"
 
 
 
@@ -182,6 +183,14 @@ export function SignupPage() {
           Log in
         </Link>
       </p>
+
+      <div className="flex flex-row items-center gap-2 my-2 text-sm">
+        <hr className="w-full" />
+        <p>or</p>
+        <hr className="w-full" />
+      </div>
+
+      <GoogleLoginButton text="signup_with" />
     </form>
   )
 }

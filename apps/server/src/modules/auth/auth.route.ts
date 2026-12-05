@@ -6,6 +6,7 @@ import {
   AuthResponseSchema,
   CsrfResponseSchema,
   CreateUserSchema,
+  GoogleLoginSchema,
 } from '@quizzy/shared';
 
 const authRoutes: FastifyPluginAsync = async (fastify) => {
@@ -45,6 +46,21 @@ const authRoutes: FastifyPluginAsync = async (fastify) => {
       schema: { body: AuthLoginSchema, response: { 200: AuthResponseSchema } } },
       controller.login
     );
+
+  fastify.post(
+    '/google',
+    { 
+      config:{
+        rateLimit:{
+          max:10,
+          timeWindow: '1 minute',
+          keyGenerator: (req) => req.ip
+        }
+      },
+      schema: { body: GoogleLoginSchema, response: { 200: AuthResponseSchema } } },
+      controller.googleLogin
+    );
+
 
   fastify.post(
     '/refresh',

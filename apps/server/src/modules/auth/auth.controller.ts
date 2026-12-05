@@ -9,6 +9,10 @@ import {
   setCsrfCookie,
 } from './auth.cookies.js';
 import type { AuthLoginInput, CreateUserInput, UserResponse } from '@quizzy/shared';
+import { OAuth2Client } from 'google-auth-library';
+
+
+const googleClient = new OAuth2Client();
 
 export class AuthController {
   constructor(private authService: AuthService, private fastify: FastifyInstance) {}
@@ -30,6 +34,26 @@ export class AuthController {
     await this.issueSession(request, reply, user);
     return reply.send(user);
   };
+
+  googleLogin = async(
+    request: FastifyRequest,
+    reply: FastifyReply
+  ) => {
+    const {token} = request.body as {token:string};
+
+
+    const ticket = await googleClient
+      .verifyIdToken({ idToken: token, audience: this.fastify.config.GOOGLE_CLIENT_ID })
+      .catch((error) => {
+        request.log.warn(error);
+        throw new UnauthorizedError('INVALID_GOOGLE_TOKEN', 'Google sign-in failed');
+      });
+
+    const user = await this.authService.googleLogin(ticket.getPayload())
+    await this.issueSession(request, reply, user)
+    return reply.send(user)
+  }
+  
 
   refresh = async (request: FastifyRequest, reply: FastifyReply) => {
     const refreshToken = request.cookies[REFRESH_COOKIE];

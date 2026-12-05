@@ -126,13 +126,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
   const loginWithGoogle = async (googleToken: string): Promise<AuthResult> => {
     try {
       await ensureCsrfCookie();
-      const response = await api.post<{ user: UserResponse }>('/auth/google', {
+      const response = await api.post<UserResponse>('/auth/google', {
         token: googleToken,
       });
-      setUser(response.data.user);
+      setUser(response.data);
       setIsAuthenticated(true);
       setIsLoading(false);
-      return { success: true, user: response.data.user };
+      return { success: true, user: response.data };
     } catch (error) {
       const apiError = getApiError(error, 'Google login failed.');
       console.error('Google login failed:', apiError);
