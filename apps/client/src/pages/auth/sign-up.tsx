@@ -59,7 +59,7 @@ export function SignupPage() {
     "pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground"
  
   return (
-    <form onSubmit={handleSubmit} noValidate className="w-full">
+    <form onSubmit={handleSubmit} noValidate className="mx-auto w-full max-w-[400px]">
       <div>
         <Heading level={2} className="mt-3 text-[clamp(28px,4vw,36px)]">
           Create your account
