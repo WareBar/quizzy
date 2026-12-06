@@ -4,6 +4,8 @@ import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../src/generated/prisma/client.js";
 import { QuizService } from "../src/modules/quiz/quiz.service.js";
 import { SessionService } from "../src/modules/session/session.service.js";
+import { QuestionService } from "../src/modules/question/question.service.js";
+import type { AppCache } from "../src/plugins/cache.js";
 import { ValidationError } from "../src/errors.js";
 import { DIFFICULTY_POINTS, QUESTION_COUNTS } from "@quizzy/shared";
 
@@ -11,8 +13,20 @@ const prefix = `itest_${Date.now()}`;
 
 const adapter = new PrismaPg({ connectionString: process.env.DATABASE_URL });
 const prisma = new PrismaClient({ adapter });
+const cacheStub: AppCache = {
+  key: (namespace, id, stamp) => `${namespace}:${id}:${stamp}`,
+  get: async () => null,
+  set: async () => {},
+  getStamp: async () => 0,
+  bumpStamp: async () => {},
+};
 const sessionService = new SessionService(prisma);
-const quizService = new QuizService(prisma, sessionService);
+const quizService = new QuizService(
+  prisma,
+  sessionService,
+  new QuestionService(prisma),
+  cacheStub,
+);
 
 const createdUserIds: string[] = [];
 const createdQuizIds: string[] = [];
@@ -171,16 +185,22 @@ const run = async () => {
     }
   });
 
-  await check("SOLO session lifecycle: start, answer, advance, finish", async () => {
+  await check("SOLO session auto-starts with the host joined", async () => {
     assert.ok(solo);
     const sessionId = solo.session.id;
 
-    const initial = await sessionService.getSnapshot(sessionId);
-    assert.equal(initial.status, "LOBBY");
-    assert.equal(initial.currentQuestion, null);
-    assert.equal(initial.participants.length, 0);
+    const started = await sessionService.getSnapshot(sessionId);
+    assert.equal(started.status, "ACTIVE");
+    assert.ok(started.currentQuestion, "current question should be exposed after auto-start");
+    assert.equal(started.currentQuestion?.index, 0);
+    assert.equal(started.currentQuestion?.total, easyCount);
+    assert.ok(started.questionStartedAt, "questionStartedAt should be set");
+    assert.equal(started.participants.length, 1, "host is auto-joined for solo");
+  });
 
-    const participant = await sessionService.join(sessionId, playerOne.id, "Solo Player");
+  await check("SOLO session lifecycle: answer, advance, finish", async () => {
+    assert.ok(solo);
+    const sessionId = solo.session.id;
 
     await assert.rejects(
       () => sessionService.start(sessionId, playerTwo.id),
@@ -188,14 +208,15 @@ const run = async () => {
       "non-host cannot start a session",
     );
 
-    await sessionService.start(sessionId, host.id);
-    const started = await sessionService.getSnapshot(sessionId);
-    assert.equal(started.status, "ACTIVE");
-    assert.ok(started.currentQuestion, "current question should be exposed after start");
-    assert.equal(started.currentQuestion?.index, 0);
-    assert.equal(started.currentQuestion?.total, easyCount);
-    assert.ok(started.questionStartedAt, "questionStartedAt should be set");
+    await assert.rejects(
+      () => sessionService.start(sessionId, host.id),
+      /not in the lobby/,
+      "an auto-started solo session cannot be started again",
+    );
 
+    const participant = await sessionService.join(sessionId, playerOne.id, "Solo Player");
+
+    const started = await sessionService.getSnapshot(sessionId);
     const firstQuestion = started.currentQuestion!;
     const answer = await sessionService.submitAnswer(
       sessionId,

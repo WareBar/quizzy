@@ -1,6 +1,7 @@
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors.js";
+import { randomUUID } from "node:crypto";
 import { Prisma, PrismaClient } from '../../generated/prisma/client.js';
-import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizInput, UpdateQuizSchema, UserResponse, type DifficultyType, type QuizResponse, type QuizWithMetaData } from "@quizzy/shared";
+import { CreateQuizByModeSchema, DIFFICULTY_POINTS, QUESTION_COUNTS, UpdateQuizInput, UpdateQuizSchema, type DifficultyType, type QuizResponse, type QuizWithMetaData } from "@quizzy/shared";
 import { SessionService } from "../session/session.service.js";
 import type { ListArgs } from '../../plugins/query-builder.js';
 import { PAYLOAD_TTL, stableHash, type AppCache } from '../../plugins/cache.js';
@@ -44,8 +45,9 @@ export class QuizService {
 
     async create(input: unknown, hostId:string){
         const data = CreateQuizByModeSchema.parse(input)
-        // resolve questions BEFORE the transaction to keep it short
-        let questionLinks: Prisma.QuizQuestionCreateWithoutQuizInput[]
+
+        // resolve SOLO questions BEFORE the transaction to keep it short
+        let soloLinks: { questionId: string; position: number }[] = []
 
         if (data.mode === 'SOLO') {
 
@@ -59,57 +61,59 @@ export class QuizService {
             // compute the permutation ONCE, otherwise every question can reuse the same position
             const positions = randomPositions(questions.length)
 
-            questionLinks = questions.map((q, i) => ({
+            soloLinks = questions.map((q, i) => ({
+                questionId: q.id,
                 position: positions[i],
-                question: { connect: { id: q.id } },
             }))
-        } else {
-            questionLinks = data.questions.map((item, i) => ({
-                position: i, // or randomPositions
-                question: {
-                    create: {
-                    categoryId: item.categoryId,
-                    questionText: item.questionText,
-                    points: item.points,
-                    choices: {
-                        create: item.choices.map((c) => ({
-                        choiceText: c.choiceText,
-                        isCorrect: c.isCorrect,
-                        explanation: c.explanation,
-                        })),
-                    },
-                    },
-                },
-                }))
         }
 
-    
         try{
+            // batched inserts: one multi-row write per table instead of one round-trip per row.
+            // the explicit budget keeps a slow link from aborting mid-write (which surfaced as a FK error).
             const created = await this.prisma.$transaction(async (tx)=>{
-                
-                const quiz =  await tx.quiz.create({
+                const quiz = await tx.quiz.create({
                     data: {
                         title: data.title,
                         categoryId: data.categoryId,
                         source: data.source,
                         hostId: hostId,
-                        questions: {create: questionLinks}
-                    },
-                    include: {
-                        questions: {
-                        orderBy: {
-                            position: 'asc',
-                        },
-                        include: {
-                            question: {
-                            include: {
-                                choices: true,
-                            },
-                            },
-                        },
-                        },
                     },
                 });
+
+                if (data.mode === 'SOLO') {
+                    if (soloLinks.length) {
+                        await tx.quizQuestion.createMany({
+                            data: soloLinks.map((link) => ({ quizId: quiz.id, ...link })),
+                        })
+                    }
+                } else {
+                    const questionRows = data.questions.map((item) => ({
+                        id: randomUUID(),
+                        categoryId: item.categoryId,
+                        questionText: item.questionText,
+                        points: item.points,
+                    }))
+
+                    const choiceRows = data.questions.flatMap((item, i) =>
+                        item.choices.map((c) => ({
+                            id: randomUUID(),
+                            questionId: questionRows[i].id,
+                            choiceText: c.choiceText,
+                            isCorrect: c.isCorrect,
+                            explanation: c.explanation,
+                        })),
+                    )
+
+                    const linkRows = questionRows.map((q, i) => ({
+                        quizId: quiz.id,
+                        questionId: q.id,
+                        position: i, 
+                    }))
+
+                    await tx.question.createMany({ data: questionRows })
+                    if (choiceRows.length) await tx.choice.createMany({ data: choiceRows })
+                    await tx.quizQuestion.createMany({ data: linkRows })
+                }
 
                 const session = await this.sessionService.create({
                     ...data,
@@ -124,18 +128,31 @@ export class QuizService {
                     await this.sessionService.start(session.id, hostId, tx)
                 }
 
+                // re-read once to return the same nested shape the route expects
+                const fullQuiz = await tx.quiz.findUniqueOrThrow({
+                    where: { id: quiz.id },
+                    include: {
+                        questions: {
+                            orderBy: { position: 'asc' },
+                            include: { question: { include: { choices: true } } },
+                        },
+                    },
+                })
+
                 return {
-                    quiz,
+                    quiz: fullQuiz,
                     session
                 }
-            })
+            }, { maxWait: 10_000, timeout: 20_000 })
 
             await this.cache.bumpStamp('quiz:list', 'all');
             await this.cache.bumpStamp('quiz:list:host', hostId);
             await this.cache.bumpStamp('category', 'all');
             return created;
         } catch(error){
-            throw new ConflictError('FAILED_TO_CREATE_QUIZ',`${error}`)
+            if (error instanceof ValidationError) throw error
+            console.error('quiz.create failed', error)
+            throw new ConflictError('FAILED_TO_CREATE_QUIZ', `${error}`)
         }
     }
 
