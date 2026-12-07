@@ -31,7 +31,7 @@ const AnswersReviewSection = ({userId, isHost, data}:{ userId:string, isHost:boo
               >
 
                   {/* top */}
-                  <div className="flex items-center justify-between text-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
                     <p
                     className='font-semibold text-primary font-heading'
                     >QUESTION {index+1}</p>
@@ -49,11 +49,11 @@ const AnswersReviewSection = ({userId, isHost, data}:{ userId:string, isHost:boo
 
                   <div className="">
                     <p
-                    className='font-bold text-[20px] text-center py-3'
+                    className='font-bold text-lg sm:text-[20px] text-center py-3 break-words'
                     >{question.questionText}</p>
 
                     {/* choices */}
-                    <div className="grid grid-cols-2 gap-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5">
                       {
                         question.choices.map((choice, index)=>{
                           const isMyAnswer = choice.answeredBy.some((u)=> u.userId === userId)
@@ -62,7 +62,7 @@ const AnswersReviewSection = ({userId, isHost, data}:{ userId:string, isHost:boo
                             <div
                             key={index}
                             className={cn(
-                              "flex items-center gap-3 rounded-lg border p-2 text-muted-foreground",
+                              "flex items-center gap-3 rounded-lg border p-2 text-muted-foreground min-w-0",
                               choice.isCorrect &&
                                 "border-success bg-success/15 text-success",
 
@@ -83,7 +83,7 @@ const AnswersReviewSection = ({userId, isHost, data}:{ userId:string, isHost:boo
                               {String.fromCharCode(65 + index)}
                             </span>
 
-                            <p>{choice.choiceText}</p>
+                            <p className="min-w-0 break-words">{choice.choiceText}</p>
 
 
                             <p

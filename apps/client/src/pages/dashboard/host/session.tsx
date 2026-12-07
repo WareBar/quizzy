@@ -179,14 +179,14 @@ const FinishedPage = ({
     <section className='flex flex-col gap-2 justify-center items-center'>
       <Confetti/>
       <div className="">
-        <div className="h-50 w-100">
+        <div className="h-50 w-full max-w-[25rem]">
           <img 
           className='w-full h-full object-contain'
           src={groupMascot} alt="group-mascot" />
         </div>
 
         <Heading
-        className='text-5xl'
+        className='text-4xl sm:text-5xl text-center'
         >Session is Finished</Heading>
       </div>
 

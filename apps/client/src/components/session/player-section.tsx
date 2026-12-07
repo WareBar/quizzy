@@ -66,7 +66,7 @@ const PlayerSection = ({ question, timer, answer, isLive, next, answerFeedback}:
         <p className="text-destructive mt-2">Answer was not recorded. Please retry.</p>
       )}
 
-      <div className="flex justify-between font-bold">
+      <div className="flex flex-wrap justify-between gap-2 font-bold">
         <p
         className='text-primary'
         >QUESTION {question.index + 1} OF {question.total}</p>
@@ -77,13 +77,13 @@ const PlayerSection = ({ question, timer, answer, isLive, next, answerFeedback}:
       <p
       className='flex flex-col items-center mb-5'
       >
-        <span className='text-3xl font-bold font-heading mb-2'>{question.questionText}</span>
+        <span className='text-2xl sm:text-3xl font-bold font-heading mb-2 text-center break-words'>{question.questionText}</span>
         <span
         className='text-muted-foreground'
         >Choose the answer that feels right.</span>
       </p>
 
-      <div className="grid grid-cols-2 gap-5 min-w-2xl max-w-full">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-5 max-w-full">
         {question.choices.map((choice, index) => {
           const isSelected = selectedChoiceId === choice.id
           return (
@@ -110,7 +110,7 @@ const PlayerSection = ({ question, timer, answer, isLive, next, answerFeedback}:
               >
                 {isSelected ? <Check className="h-4 w-4 stroke-3" /> : String.fromCharCode(65 + index)}
               </span>
-              <span className="flex-1 whitespace-normal">{choice.choiceText}</span>
+              <span className="min-w-0 flex-1 whitespace-normal break-words">{choice.choiceText}</span>
             </Button>
           )
         })}
