@@ -66,17 +66,17 @@ const LeaderboardSection = ({leaderboard, label, variant = "live"}:{leaderboard:
         {/* only show the podium when variant is result */}
         {
           variant === 'result' && 
-          <div className="flex flex-row items-end gap-2">
+          <div className="flex flex-row items-end gap-1 sm:gap-2">
 
             {
               podiumOrder.map((player, index)=>{
                 const rank = topThree.indexOf(player) // 0 = 1st, 1 = 2nd, 2 = 3rd
                 return (
-                  <div key={player.participantId} className="w-full mb-4">
+                  <div key={player.participantId} className="w-full mb-4 min-w-0">
 
                       {/* avatar */}
                       <div className="">
-                        <div className="flex flex-col items-center gap-2">
+                        <div className="flex flex-col items-center gap-2 min-w-0">
                           <div className="flex  flex-col items-center relative">
                             <Crown
                             className='-rotate-z-40 absolute -left-3 -top-3 text-amber-400'
@@ -85,7 +85,7 @@ const LeaderboardSection = ({leaderboard, label, variant = "live"}:{leaderboard:
                               {initials(player.nickname)}
                             </div>
                           </div>
-                          <span className="truncate text-sm font-extrabold text-foreground">
+                          <span className="truncate min-w-0 text-sm font-extrabold text-foreground">
                             {player.nickname}
                           </span>
                         </div>
@@ -100,7 +100,7 @@ const LeaderboardSection = ({leaderboard, label, variant = "live"}:{leaderboard:
                       style={{height:barHeight(player.totalPoints), background: podiumColor[index]}}
                       >
                         <span
-                        className='text-3xl font-bold'
+                        className='text-2xl sm:text-3xl font-bold'
                         >{rank + 1}</span>
                       </div>
 
@@ -120,24 +120,24 @@ const LeaderboardSection = ({leaderboard, label, variant = "live"}:{leaderboard:
             return (
               <li
               key={player.participantId}
-              className='flex justify-between items-center'
+              className='flex justify-between items-center gap-2'
               >
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
 
                   <p
                   className='font-semibold text-muted-foreground text-sm'
                   >{order}</p>
 
-                  <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 min-w-0">
                     <span className="avatar">{initials(player.nickname)}</span>
-                    <span className="truncate text-sm font-extrabold text-foreground">
+                    <span className="truncate min-w-0 text-sm font-extrabold text-foreground">
                       {player.nickname}
                     </span>
                   </div>
 
                 </div>
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border text-sm font-bold tabular-nums">
+                <span className="flex h-8 w-8 sm:h-10 sm:w-10 shrink-0 items-center justify-center rounded-full border text-xs sm:text-sm font-bold tabular-nums">
                   {player.totalPoints}
                 </span>
               </li>

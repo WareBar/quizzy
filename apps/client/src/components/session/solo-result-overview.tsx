@@ -39,10 +39,10 @@ const SoloResultOverview = ({ quizTitle, data }: SoloResultOverviewProps) => {
   ]
 
   return (
-    <section className="w-full rounded-2xl border-2 border-b-8 border-ink bg-card p-6 text-card-foreground shadow-(--shadow-soft)">
+    <section className="w-full rounded-2xl border-2 border-b-8 border-ink bg-card p-4 sm:p-6 text-card-foreground shadow-(--shadow-soft)">
       <div className="text-center">
         <span className="section-kicker">Solo result</span>
-        <Heading level={2} className="text-3xl">{quizTitle}</Heading>
+        <Heading level={2} className="text-2xl sm:text-3xl">{quizTitle}</Heading>
         <p className="mt-1 text-sm font-semibold text-muted-foreground">
           You answered {correct} of {totalQuestions} questions correctly.
         </p>
@@ -66,13 +66,13 @@ const SoloResultOverview = ({ quizTitle, data }: SoloResultOverviewProps) => {
         <p className="text-xs font-bold text-muted-foreground">{accuracy}% accuracy</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2 sm:gap-3 md:grid-cols-4">
         {stats.map((stat) => (
           <div
             key={stat.label}
-            className={`rounded-xl border-2 border-b-4 border-ink p-3 text-center ${stat.surface}`}
+            className={`rounded-xl border-2 border-b-4 border-ink p-2.5 sm:p-3 text-center ${stat.surface}`}
           >
-            <strong className={`block text-2xl font-black leading-none ${stat.tone}`}>
+            <strong className={`block text-xl sm:text-2xl font-black leading-none ${stat.tone}`}>
               {stat.value}
             </strong>
             <span className="mt-1 block text-[10px] font-extrabold uppercase tracking-wide text-muted-foreground">
