@@ -288,7 +288,7 @@ const QuestionItem = ({
                     {number}
                 </span>
                 <span className="min-w-0">
-                    <strong className="block truncate">{question.questionText}</strong>
+                    <strong className="block">{question.questionText}</strong>
                     <small>{question.choices.length} choices</small>
                 </span>
                 <span className="history-avg">

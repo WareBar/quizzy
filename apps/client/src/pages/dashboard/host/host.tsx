@@ -965,10 +965,16 @@ const QuestionBuilder = ({
                         </div>
 
                         {question.explanation.trim() && (
-                            <div className="text-sm text-muted-foreground mt-2">
-                                {/* <Icon name="Note" size={16} /> */}
-                                <Notebook size={16} className="inline"/>
-                                {question.explanation}
+                            <div className="mt-3 flex items-start gap-2 rounded-xl border border-(--line) bg-(--off-white) px-3 py-2.5 text-xs leading-relaxed text-muted-foreground sm:text-sm">
+                                <Notebook
+                                    size={16}
+                                    className="mt-0.5 shrink-0 text-(--primary-dark)"
+                                    aria-hidden="true"
+                                />
+                                <span className="min-w-0 wrap-break">
+                                    <strong className="font-semibold text-foreground">Explanation: </strong>
+                                    {question.explanation}
+                                </span>
                             </div>
                         )}
                     </article>

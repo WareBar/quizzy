@@ -83,7 +83,6 @@ fastify.setErrorHandler((error: FastifyError | AppError, request, reply) => {
   // Autoload every plugin in plugins/ (already handled above manually for
   // clarity — in larger apps you'd autoload this whole folder instead)
 
-
   fastify.register(websocket)
 
   const hub = new SessionHub();
