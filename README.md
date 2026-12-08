@@ -267,7 +267,7 @@ Generated content is a draft, not a final result. The host is always the editor 
 - [x] Live sessions with join codes and real-time updates
 - [x] Per-session leaderboards and top-3 speed bonus
 - [x] Weekly global leaderboard
-- [x] Guest players (join with just a code and nickname)
+- [x] Player aliases (signed-in users can join with a code and a nickname)
 - [x] Server-authoritative question timers with reconnect-safe countdowns and auto-advance
 - [x] Auto-submit of the selected answer when time expires
 - [x] Quiz detail page with stats and answer review
